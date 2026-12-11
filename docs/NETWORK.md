@@ -36,7 +36,7 @@ the sides, top, bottom or back.
 | Nexus Cable | Carries the network. Dye it to keep parallel networks apart: two different colours never connect; uncoloured cable connects to any colour. A water bucket or sponge washes the dye off. Waterloggable. |
 | Cell Drive | Ten bays for item and fluid cells. Each bay's LED shows the cell: green with room to spare, amber when nearly full, red when full, dark while the network is offline. Has a priority. |
 | Storage Terminal | The whole network in a searchable, sortable grid. |
-| Crafting Terminal | A storage terminal with a 3×3 crafting grid that refills itself from the network after every craft. |
+| Crafting Terminal | A storage terminal with a 3×3 crafting grid that refills itself from the network after every craft. Shift-clicking the result crafts up to one stack (see `shiftClickCraftsOneStack` in the config). |
 | Import Bus | Pulls items (and fluids) that pass its filter out of the inventory it faces. |
 | Export Bus | Pushes the items listed in its filter (and fluids listed as filled buckets) into the inventory it faces. |
 | Storage Bus | Makes the inventory or tank it faces part of the network: chests, barrels, drawers, other mods' storage, even another network's Network Port. Has a filter, a priority and an access mode (insert and extract, insert only, extract only). |

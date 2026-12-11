@@ -1,5 +1,13 @@
 # OmniVault (formerly Simple Terminals) — Changelog
 
+## Unreleased
+
+### Changed (every version)
+* **Shift-click crafting stops at one stack.** Shift-clicking a Crafting Terminal's result used to keep crafting
+  until the network ran out of ingredients or your inventory was full, using up every ingredient. It now crafts up
+  to one stack of the result (for example 64 sticks, or one sword). Set `shiftClickCraftsOneStack` to false in
+  `config/omnivault-common.toml` to craft everything as before.
+
 ## 2.0.4
 
 ### Fixed (every version)

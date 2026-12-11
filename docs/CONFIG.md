@@ -38,3 +38,9 @@ The network's options are listed below. Each feature adds its own section to the
 | --- | --- | --- |
 | `baseInterval` | 20 | Ticks between bus, Destructor and Constructor operations; each Speed Upgrade halves it. |
 | `baseItemsPerOperation` | 8 | Items a bus moves per operation; each Stack Upgrade doubles it. Fluids move 125 mB per item. |
+
+## `[terminals]`
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `shiftClickCraftsOneStack` | true | Shift-clicking a Crafting Terminal's result crafts up to one stack of it. Set to false to craft as many as the network can supply. |

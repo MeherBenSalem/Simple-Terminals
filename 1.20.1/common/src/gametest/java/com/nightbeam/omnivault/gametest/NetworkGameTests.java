@@ -359,6 +359,39 @@ public class NetworkGameTests {
         });
     }
 
+    @GameTest(template = Templates.FLOOR)
+    public static void craftingTerminalShiftClickCraftsOneStack(GameTestHelper helper) {
+        spine(helper);
+        driveWithCell(helper, new BlockPos(3, 1, 5), CellTier.T4K);
+        helper.setBlock(new BlockPos(5, 1, 5), NetworkContent.CRAFTING_TERMINAL.get().defaultBlockState()
+                .setValue(OrientedDeviceBlock.FACING, Direction.SOUTH));
+        helper.runAfterDelay(5, () -> {
+            StorageNetwork network = network(helper);
+            ItemKey planks = ItemKey.of(new ItemStack(Items.OAK_PLANKS));
+            network.storage().insert(planks, 640, false);
+            net.minecraft.server.level.ServerPlayer player = TestPlayers.mockServerPlayer(helper);
+            player.getInventory().clearContent();
+            var terminal = (com.nightbeam.omnivault.network.block.TerminalBlockEntity) helper.getBlockEntity(new BlockPos(5, 1, 5));
+            var menu = new com.nightbeam.omnivault.network.menu.CraftingTerminalMenu(1, player.getInventory(), terminal);
+            player.containerMenu = menu;
+            // Sticks: two planks, one above the other.
+            java.util.List<java.util.List<ItemStack>> slots = new java.util.ArrayList<>();
+            for (int i = 0; i < 9; i++) {
+                slots.add(i == 0 || i == 3 ? java.util.List.of(new ItemStack(Items.OAK_PLANKS)) : java.util.List.of());
+            }
+            menu.transferRecipe(player, slots);
+            helper.assertTrue(menu.getSlot(menu.resultIndex()).getItem().is(Items.STICK), "transfer sets up the stick recipe");
+            helper.assertTrue(network.storage().getCount(planks) == 638, "transfer took two planks from the network");
+            // Shift-click the result: it stops at one stack of sticks, not at the end of the planks.
+            menu.clicked(menu.resultIndex(), 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+            helper.assertTrue(player.getInventory().countItem(Items.STICK) == 64, "one stack of sticks, got "
+                    + player.getInventory().countItem(Items.STICK));
+            helper.assertTrue(network.storage().getCount(planks) == 606, "16 crafts and a refill used 34 planks, left "
+                    + network.storage().getCount(planks));
+            helper.succeed();
+        });
+    }
+
     private static DriveBlockEntity driveWithFluidCell(GameTestHelper helper, BlockPos pos, CellTier tier) {
         DriveBlockEntity drive = driveWithCell(helper, pos, CellTier.T4K);
         drive.cells().setItem(0, new ItemStack(NetworkContent.FLUID_CELLS.get(tier).get()));

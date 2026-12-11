@@ -1,5 +1,6 @@
 package com.nightbeam.omnivault.network.menu;
 
+import com.nightbeam.omnivault.network.NetworkConfig;
 import com.nightbeam.omnivault.network.NetworkContent;
 import com.nightbeam.omnivault.network.StorageNetwork;
 import com.nightbeam.omnivault.storage.ItemKey;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
@@ -23,7 +25,8 @@ import java.util.List;
 
 /**
  * A terminal with a 3×3 crafting grid. After every craft the grid refills itself from the
- * network, so shift-clicking the result crafts as many as the network can supply.
+ * network, so shift-clicking the result keeps crafting: up to one stack of the result, or, with
+ * {@code shiftClickCraftsOneStack} off, as many as the network can supply.
  */
 public class CraftingTerminalMenu extends TerminalMenu {
     public static final int CRAFT_X = 26;
@@ -36,6 +39,8 @@ public class CraftingTerminalMenu extends TerminalMenu {
     private final int craftStart;
     private final int resultIndex;
     private boolean refilling;
+    /** Result items a shift-click may still craft, or -1 when not limited. */
+    private int quickCraftLeft = -1;
 
     public static CraftingTerminalMenu client(int containerId, Inventory inventory, RegistryFriendlyByteBuf data) {
         return new CraftingTerminalMenu(containerId, inventory, null);
@@ -208,6 +213,9 @@ public class CraftingTerminalMenu extends TerminalMenu {
                 return ItemStack.EMPTY;
             }
             ItemStack stack = slot.getItem();
+            if (quickCraftLeft >= 0 && stack.getCount() > quickCraftLeft) {
+                return ItemStack.EMPTY;
+            }
             ItemStack original = stack.copy();
             stack.getItem().onCraftedBy(stack, player.level(), player);
             if (!moveItemStackTo(stack, playerStart, playerEnd(), true)) {
@@ -221,6 +229,9 @@ public class CraftingTerminalMenu extends TerminalMenu {
             }
             if (stack.getCount() == original.getCount()) {
                 return ItemStack.EMPTY;
+            }
+            if (quickCraftLeft >= 0) {
+                quickCraftLeft = Math.max(0, quickCraftLeft - original.getCount());
             }
             slot.onTake(player, stack);
             player.drop(stack, false);
@@ -241,6 +252,22 @@ public class CraftingTerminalMenu extends TerminalMenu {
             return ItemStack.EMPTY;
         }
         return super.quickMoveStack(player, index);
+    }
+
+    /** Shift-clicking the result crafts up to one stack of it, unless the config says to craft everything. */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (slotId == resultIndex && clickType == ClickType.QUICK_MOVE && NetworkConfig.SHIFT_CRAFT_ONE_STACK.get()) {
+            ItemStack result = slots.get(resultIndex).getItem();
+            quickCraftLeft = result.isEmpty() ? 0 : Math.max(result.getMaxStackSize(), result.getCount());
+            try {
+                super.clicked(slotId, button, clickType, player);
+            } finally {
+                quickCraftLeft = -1;
+            }
+            return;
+        }
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override

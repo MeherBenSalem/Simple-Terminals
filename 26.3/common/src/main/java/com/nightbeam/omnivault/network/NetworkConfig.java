@@ -27,6 +27,8 @@ public final class NetworkConfig {
             "Ticks between import/export bus operations without Speed Upgrades (each upgrade halves it)");
     public static final OVConfig.Value<Integer> BUS_ITEMS = OVConfig.integer("buses", "baseItemsPerOperation", 8, 1, 4096,
             "Items an import/export bus moves per operation without Stack Upgrades (each upgrade doubles it)");
+    public static final OVConfig.Value<Boolean> SHIFT_CRAFT_ONE_STACK = OVConfig.bool("terminals", "shiftClickCraftsOneStack", true,
+            "If true, shift-clicking a Crafting Terminal's result crafts up to one stack of it; if false, it crafts as many as the network can supply");
 
     private NetworkConfig() {
     }
