@@ -1,6 +1,6 @@
 # OmniVault (formerly Simple Terminals) — Changelog
 
-## Unreleased
+## 2.1.0
 
 ### Changed (every version)
 * **Shift-click crafting stops at one stack.** Shift-clicking a Crafting Terminal's result used to keep crafting
