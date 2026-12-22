@@ -102,17 +102,23 @@ public abstract class AccessorySlots {
         return ItemStack.EMPTY;
     }
 
-    /** Runs the upgrades of worn backpacks for mods that don't tick the items in their slots themselves. */
     private static void tick(MinecraftServer server) {
-        for (AccessorySlots slots : REGISTERED) {
-            if (slots.ticksItems) {
-                continue;
+        if (REGISTERED.isEmpty()) {
+            return;
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.isAlive() && player.level() instanceof ServerLevel level) {
+                tickWorn(level, player);
             }
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                if (player.isAlive() && player.level() instanceof ServerLevel level) {
-                    for (Worn worn : slots.worn(player)) {
-                        BackpackUpgrades.tickCarried(worn.stack(), level, player);
-                    }
+        }
+    }
+
+    /** Runs the upgrades of worn backpacks for mods that don't tick the items in their slots themselves. */
+    public static void tickWorn(ServerLevel level, Player player) {
+        for (AccessorySlots slots : REGISTERED) {
+            if (!slots.ticksItems) {
+                for (Worn worn : slots.worn(player)) {
+                    BackpackUpgrades.tickCarried(worn.stack(), level, player);
                 }
             }
         }

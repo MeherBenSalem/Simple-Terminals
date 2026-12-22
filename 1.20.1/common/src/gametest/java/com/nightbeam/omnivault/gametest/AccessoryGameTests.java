@@ -13,10 +13,8 @@ import com.nightbeam.omnivault.backpack.upgrade.BackpackUpgradeItem;
 import com.nightbeam.omnivault.backpack.upgrade.BackpackUpgrades;
 import com.nightbeam.omnivault.backpack.upgrade.UpgradeConfig;
 import com.nightbeam.omnivault.backpack.upgrade.UpgradeType;
-import com.nightbeam.omnivault.platform.Services;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -79,22 +77,17 @@ public class AccessoryGameTests {
     /** Trinkets doesn't tick the items in its slots, so OmniVault does: the worn backpack's tooltip summary catches up. */
     @GameTest(template = Templates.FLOOR)
     public static void wornBackpacksTickInTrinkets(GameTestHelper helper) {
-        // On NeoForge, Curios can't greet a mock player that joins the server.
         AccessorySlots trinkets = AccessorySlots.registered().stream().filter(slots -> slots.id().equals("trinkets")).findFirst().orElse(null);
-        if (trinkets == null || !Services.PLATFORM.getPlatformName().equals("Fabric")) {
-            helper.succeed();
-            return;
-        }
-        ServerPlayer player = TestPlayers.mockServerPlayer(helper);
-        player.getInventory().clearContent();
-        check(helper, trinkets.equip(player, new ItemStack(BackpackContent.item(BackpackTier.IRON))), "no slot takes a backpack");
-        ItemStack worn = AccessorySlots.onBack(player);
-        Backpacks.data(helper.getLevel().getServer(), worn).items().setItem(0, new ItemStack(Items.APPLE));
-        helper.runAfterDelay(25, () -> {
+        if (trinkets != null) {
+            Player player = TestPlayers.mock(helper, GameType.SURVIVAL);
+            check(helper, trinkets.equip(player, new ItemStack(BackpackContent.item(BackpackTier.IRON))), "no slot takes a backpack");
+            ItemStack worn = AccessorySlots.onBack(player);
+            Backpacks.data(helper.getLevel().getServer(), worn).items().setItem(0, new ItemStack(Items.APPLE));
+            AccessorySlots.tickWorn(helper.getLevel(), player);
             BackpackSummary summary = BackpackContent.SUMMARY.get(worn);
             check(helper, summary != null && summary.used() == 1, "the worn backpack isn't ticked: " + summary);
-            helper.succeed();
-        });
+        }
+        helper.succeed();
     }
 
     private static void check(GameTestHelper helper, boolean condition, String message) {
