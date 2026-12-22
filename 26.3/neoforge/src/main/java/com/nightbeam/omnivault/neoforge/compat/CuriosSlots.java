@@ -46,6 +46,10 @@ public class CuriosSlots extends AccessorySlots {
         if (curios.isEmpty()) {
             return false;
         }
+        if (curios.get().getCurios().isEmpty()) {
+            // Curios hands out its slots when a player joins; an entity that never did has none yet.
+            curios.get().reset();
+        }
         for (ICurioStacksHandler slots : curios.get().getCurios().values()) {
             IDynamicStackHandler stacks = slots.getStacks();
             for (int i = 0; i < stacks.getSlots(); i++) {

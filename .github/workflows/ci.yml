@@ -136,13 +136,16 @@ jobs:
         working-directory: ${{ matrix.minecraft }}
         run: bash gradlew :${{ matrix.fml }}:runGameTestServer --no-daemon --stacktrace
       - name: Run GameTests on a Fabric server
+        if: ${{ !cancelled() }}
         working-directory: ${{ matrix.minecraft }}
         run: bash gradlew :fabric:runGametest --no-daemon --stacktrace
       # Again with the optional mods that add a slot for backpacks: Curios on Forge and NeoForge, Trinkets on Fabric
       # (Trinkets Updated on both loaders from 26.2).
       - name: Run GameTests on a ${{ matrix.fml }} server with Curios
+        if: ${{ !cancelled() }}
         working-directory: ${{ matrix.minecraft }}
         run: bash gradlew :${{ matrix.fml }}:runGameTestServer -PwithAccessories --no-daemon --stacktrace
       - name: Run GameTests on a Fabric server with Trinkets
+        if: ${{ !cancelled() }}
         working-directory: ${{ matrix.minecraft }}
         run: bash gradlew :fabric:runGametest -PwithAccessories --no-daemon --stacktrace
