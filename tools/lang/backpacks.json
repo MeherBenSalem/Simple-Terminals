@@ -36,7 +36,7 @@
   "tooltip.omnivault.backpack.upgrades": "Upgrades: %s / %s",
   "tooltip.omnivault.backpack.help.more": "Hold Shift for controls",
   "tooltip.omnivault.backpack.help.open": "Right-click to open",
-  "tooltip.omnivault.backpack.help.wear": "Wear it in the chest slot; press %s to open it",
+  "tooltip.omnivault.backpack.help.wear": "Wear it in the chest slot (or a Trinkets or Curios back slot); press %s to open it",
   "tooltip.omnivault.backpack.help.place": "Sneak + right-click a block to set it down",
   "tooltip.omnivault.backpack_upgrade.disabled": "Disabled",
   "tooltip.omnivault.backpack_upgrade.allow_list": "Allow list: %s items",

@@ -17,7 +17,7 @@ OmniVault is the successor of **Simple Terminals**: worlds that used its Craftin
 | [Storage network](docs/NETWORK.md) | Nexus Core, dyeable cables, Cell Drives with item and fluid cells from 4K to Singularity (2.1 billion items), storage and crafting terminals with search, sorting, fluids and JEI transfer, import/export/storage buses, Network Port, Destructor, Constructor, Signal Emitter, Storage Monitor, wireless and quantum wireless terminals, Quantum Bridges between dimensions, optional Forge Energy. No channels. |
 | [Autocrafting](docs/AUTOCRAFTING.md) | Crafting and processing patterns, Pattern Providers for any mod's machines, Assemblers and Quantum Assemblers, Crafting Processors, a planner with sub-crafts, reservations and a live status screen. |
 | [Physical storage](docs/STORAGE.md) | Six tiers of vaults (45–162 slots) with in-place upgrade kits, 1×1/1×2/2×2 drawers, compacting drawers and drawer controllers, Linked Vaults and Pouches, Trash Can, Relocators. |
-| [Backpacks](docs/BACKPACKS.md) | Six tiers (27–120 slots), wearable and placeable, nine upgrades: pickup, magnet, void, feeding, restock, compacting, crafting, everlasting and deposit. |
+| [Backpacks](docs/BACKPACKS.md) | Six tiers (27–120 slots), wearable (chest slot, Trinkets or Curios) and placeable, nine upgrades: pickup, magnet, void, feeding, restock, compacting, crafting, everlasting and deposit. |
 | [Configuration](docs/CONFIG.md) | One commented `omnivault-common.toml`. |
 
 ## Supported versions
@@ -69,6 +69,7 @@ same `version=` (`./gradlew checkVersions`; set it with `./gradlew syncVersion -
 cd 1.21.1 && ./gradlew :neoforge:runGameTestServer   # boots a NeoForge dedicated server and runs every GameTest
 cd 1.21.1 && ./gradlew :fabric:runGametest            # the same GameTests, plus Fabric transfer tests, on Fabric
 cd 1.20.1 && ./gradlew :forge:runGameTestServer      # on 1.20.1 the first loader is Forge
+cd 1.21.1 && ./gradlew :fabric:runGametest -PwithAccessories   # again with Trinkets (Curios on NeoForge) installed
 python3 -m unittest discover -s tests                 # resource and release-guard checks (repository root)
 node --test scripts/*.test.mjs                        # same-day guard tests
 python3 tools/assets/build_lang.py --check            # en_us.json matches the lang fragments

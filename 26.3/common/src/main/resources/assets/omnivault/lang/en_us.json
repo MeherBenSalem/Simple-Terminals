@@ -364,7 +364,7 @@
   "tooltip.omnivault.backpack.help.more": "Hold Shift for controls",
   "tooltip.omnivault.backpack.help.open": "Right-click to open",
   "tooltip.omnivault.backpack.help.place": "Sneak + right-click a block to set it down",
-  "tooltip.omnivault.backpack.help.wear": "Wear it in the chest slot; press %s to open it",
+  "tooltip.omnivault.backpack.help.wear": "Wear it in the chest slot (or a Trinkets or Curios back slot); press %s to open it",
   "tooltip.omnivault.backpack.slots": "Slots: %s / %s used",
   "tooltip.omnivault.backpack.tier": "Tier: %s",
   "tooltip.omnivault.backpack.tier.copper": "Copper",

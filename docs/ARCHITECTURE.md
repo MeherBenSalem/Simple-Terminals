@@ -34,6 +34,7 @@ anything vanilla keeps package-private. Everything loader-specific goes through 
 | Server tick | `OmniVaultCommon.onServerTick(...)` | `ServerTickEvent.Post` | `ServerTickEvents.END_SERVER_TICK` |
 | Items that act before the block (`content.BlockUseOverride`) | implemented by the item | `PlayerInteractEvent.RightClickBlock` | mixin on `BlockStateBase#useItemOn` |
 | Backpack pickup, creative drawer clicks | `backpack.BackpackHooks`, `drawer.DrawerInteraction` | `ItemEntityPickupEvent`, `LeftClickBlock` | mixin on `ItemEntity#playerTouch`, `AttackBlockCallback` |
+| Backpacks in other mods' equipment slots | `backpack.AccessorySlots.register(...)` when the mod is loaded | `CuriosSlots`; Trinkets Updated from 26.2 | `TrinketsSlots` (Trinkets, or Trinkets Updated from 26.2) |
 | Client screens, renderers, colours, keys, standalone models, player layers | `OmniVaultClient.registration(r -> ...)` with `client.ClientRegistrar` | one forwarding registrar per NeoForge client event | registered directly during client init; `ModelLoadingPlugin` for models |
 | Config | `config.OVConfig` values declared as static fields | `config/omnivault-common.toml` | the same file |
 

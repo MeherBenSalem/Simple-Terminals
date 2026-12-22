@@ -53,9 +53,9 @@ capacity. Cables connect by themselves and can be dyed to keep parallel networks
 | Device | What it does |
 |--------|--------------|
 | Cell Drive | Ten bays for item and fluid cells, each with an LED: green with room to spare, amber when nearly full, red when full |
-| Storage / Crafting Terminal | The whole network in a searchable, sortable grid; the Crafting Terminal adds a 3×3 grid that refills itself |
+| Storage / Crafting Terminal | The whole network in a searchable, sortable grid; the Crafting Terminal adds a 3×3 grid that refills itself and lets you pick between recipes with the same ingredients |
 | Import / Export Bus | Pull items and fluids out of an inventory, or push them in |
-| Storage Bus | Makes the inventory or tank it faces part of the network, with a filter, a priority and an access mode |
+| Storage Bus | Makes the inventory or tank it faces part of the network, with a filter (9 slots, up to 45 with Filter Upgrades), a priority and an access mode |
 | Network Port | The whole network as one inventory and tank, for hoppers and pipes |
 | Destructor / Constructor | Mine blocks into the network, or place blocks from it |
 | Signal Emitter | A redstone signal while the network holds at least (or fewer than) a set number of an item |
@@ -180,7 +180,8 @@ and facing; the Copper kit also turns a vanilla chest or barrel into a Copper Va
 | Diamond | 108 | 5 |
 | Netherite (fire-proof) | 120 | 6 |
 
-Right-click it to open it, or wear it in the chest slot and press **B**. Sneak-right-click a block to set it down; a
+Right-click it to open it, or wear it in the chest slot and press **B**. With Trinkets or Curios installed (optional) it
+also fits their back slot, so you can keep your chestplate on. Sneak-right-click a block to set it down; a
 placed backpack works with hoppers and pipes. Surround a backpack with eight of the next material to upgrade it
 (Diamond to Netherite at a smithing table); the contents and upgrades always come along.
 

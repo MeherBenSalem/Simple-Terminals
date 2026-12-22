@@ -7,6 +7,7 @@
     "environment": "*",
     "entrypoints": {
         "fabric-gametest": [
+            "com.nightbeam.omnivault.gametest.AccessoryGameTests",
             "com.nightbeam.omnivault.gametest.AutocraftGameTests",
             "com.nightbeam.omnivault.gametest.BackpackGameTests",
             "com.nightbeam.omnivault.gametest.CoreGameTests",

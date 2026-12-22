@@ -36,10 +36,10 @@ the sides, top, bottom or back.
 | Nexus Cable | Carries the network. Dye it to keep parallel networks apart: two different colours never connect; uncoloured cable connects to any colour. A water bucket or sponge washes the dye off. Waterloggable. |
 | Cell Drive | Ten bays for item and fluid cells. Each bay's LED shows the cell: green with room to spare, amber when nearly full, red when full, dark while the network is offline. Has a priority. |
 | Storage Terminal | The whole network in a searchable, sortable grid. |
-| Crafting Terminal | A storage terminal with a 3×3 crafting grid that refills itself from the network after every craft. Shift-clicking the result crafts up to one stack (see `shiftClickCraftsOneStack` in the config). |
+| Crafting Terminal | A storage terminal with a 3×3 crafting grid that refills itself from the network after every craft. Shift-clicking the result crafts up to one stack (see `shiftClickCraftsOneStack` in the config). When several recipes fit the grid, the "1/2" button beside the result switches between them. |
 | Import Bus | Pulls items (and fluids) that pass its filter out of the inventory it faces. |
 | Export Bus | Pushes the items listed in its filter (and fluids listed as filled buckets) into the inventory it faces. |
-| Storage Bus | Makes the inventory or tank it faces part of the network: chests, barrels, drawers, other mods' storage, even another network's Network Port. Has a filter, a priority and an access mode (insert and extract, insert only, extract only). |
+| Storage Bus | Makes the inventory or tank it faces part of the network: chests, barrels, drawers, other mods' storage, even another network's Network Port. Has a 9-slot filter (up to 45 with Filter Upgrades), a priority and an access mode (insert and extract, insert only, extract only). |
 | Network Port | The whole network as an ordinary inventory and tank, for hoppers and pipes from any mod. |
 | Destructor | Mines the block it faces into the network and picks up items in front of it. Never breaks containers or unbreakable blocks, and only mines when every drop fits. |
 | Constructor | Places blocks listed in its filter from the network into the space it faces. |
@@ -79,7 +79,7 @@ tooltip and fill bar show how full it is.
   a full bucket to empty it.
 - **Craftable** items show "Craft"; middle-click or Ctrl + click asks for an amount (see Autocrafting).
 - **JEI**: in a crafting terminal, JEI's `+` button moves a recipe into the grid, taking ingredients from the
-  network first and your inventory second, and marks anything missing. In a Pattern Encoding Terminal it loads any recipe into
+  network first and your inventory second, marks anything missing, and selects that exact recipe if others fit too. In a Pattern Encoding Terminal it loads any recipe into
   the pattern editor instead (see [Autocrafting](AUTOCRAFTING.md)).
 
 ## Wireless
@@ -98,6 +98,7 @@ Terminal**: any distance, any dimension, as long as the core's chunk is loaded. 
 | Speed | Buses, Destructors and Constructors act twice as often per card (up to 4). |
 | Stack | Buses move twice as many items per operation per card (up to 4). |
 | Fuzzy | Filters ignore damage, enchantments and other item data. |
+| Filter | A Storage Bus gets 9 more filter slots per card (up to 4). Slots past the ones in use are ignored but keep their items. |
 | Redstone | The device only runs while it receives a redstone signal. |
 | Range | Adds wireless range to a Wireless Transmitter. |
 

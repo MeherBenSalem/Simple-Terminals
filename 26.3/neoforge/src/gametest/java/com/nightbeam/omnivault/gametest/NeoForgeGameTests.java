@@ -31,7 +31,8 @@ import java.util.function.Consumer;
 @Mod(OmniVault.MOD_ID)
 public class NeoForgeGameTests {
     /** The same classes the Fabric {@code fabric-gametest} entrypoint lists, without the Fabric-only ones. */
-    private static final List<Class<?>> TESTS = List.of(AutocraftGameTests.class, BackpackGameTests.class, CoreGameTests.class,
+    private static final List<Class<?>> TESTS = !AccessoryGameTests.EXPECTED.isEmpty() ? List.of(AccessoryGameTests.class) : List.of(
+            AutocraftGameTests.class, BackpackGameTests.class, CoreGameTests.class,
             DrawerGameTests.class, MigrationGameTests.class, NetworkGameTests.class, PhysicalGameTests.class, ProgressionGameTests.class,
             ResourceGameTests.class);
     private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS = DeferredRegister.create(Registries.TEST_FUNCTION, OmniVault.MOD_ID);

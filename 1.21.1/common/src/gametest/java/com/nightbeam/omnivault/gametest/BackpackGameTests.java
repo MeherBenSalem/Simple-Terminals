@@ -1,8 +1,6 @@
 package com.nightbeam.omnivault.gametest;
 
-import io.netty.buffer.Unpooled;
 import com.nightbeam.omnivault.OmniVault;
-import com.nightbeam.omnivault.backpack.AccessorySlots;
 import com.nightbeam.omnivault.backpack.BackpackBlockEntity;
 import com.nightbeam.omnivault.backpack.BackpackContent;
 import com.nightbeam.omnivault.backpack.BackpackData;
@@ -20,6 +18,7 @@ import com.nightbeam.omnivault.backpack.upgrade.UpgradeConfig;
 import com.nightbeam.omnivault.backpack.upgrade.UpgradeType;
 import com.nightbeam.omnivault.platform.Services;
 import com.nightbeam.omnivault.storage.SlotAccess;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -27,8 +26,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -400,51 +397,5 @@ public class BackpackGameTests {
             check(helper, source.equals(BackpackSource.read(buf)) && !buf.isReadable(), "changed on the way: " + source);
         }
         helper.succeed();
-    }
-
-    /**
-     * A backpack in another mod's back slot leaves the chest slot free and still opens and works. Runs with
-     * {@code -PwithAccessories}, which names the mods that must be there; without them there is nothing to check.
-     */
-    @GameTest(template = Templates.FLOOR)
-    public static void backpackWorksInAccessorySlot(GameTestHelper helper) {
-        List<String> installed = AccessorySlots.registered().stream().map(AccessorySlots::id).toList();
-        String expected = System.getProperty("omnivault.gametest.accessories", "");
-        for (String mod : expected.isEmpty() ? new String[0] : expected.split(",")) {
-            check(helper, installed.contains(mod), mod + " should be installed, found " + installed);
-        }
-        for (AccessorySlots slots : AccessorySlots.registered()) {
-            ServerPlayer player = helper.makeMockServerPlayerInLevel();
-            player.getInventory().clearContent();
-            ItemStack chestplate = new ItemStack(Items.IRON_CHESTPLATE);
-            player.setItemSlot(EquipmentSlot.CHEST, chestplate);
-            check(helper, !slots.equip(player, new ItemStack(Items.DIRT)), slots.id() + ": dirt went into a slot");
-            check(helper, slots.equip(player, backpack(BackpackTier.IRON)), slots.id() + ": no slot takes a backpack");
-            check(helper, player.getItemBySlot(EquipmentSlot.CHEST) == chestplate, slots.id() + ": the chestplate moved");
-
-            // The key opens the worn one first.
-            player.getInventory().setItem(5, backpack(BackpackTier.LEATHER));
-            BackpackSource source = Backpacks.carried(player).get(0);
-            check(helper, source instanceof BackpackSource.Accessory, slots.id() + ": the worn backpack isn't first: " + source);
-            ItemStack worn = source.stack(player);
-            check(helper, worn.is(BackpackContent.item(BackpackTier.IRON)), slots.id() + ": the slot holds " + worn);
-            check(helper, AccessorySlots.onBack(player) == worn, slots.id() + ": it isn't drawn on the back");
-            BackpackData data = data(helper, worn);
-            check(helper, Backpacks.getId(source.stack(player)) != null, slots.id() + ": the slot lost the backpack's UUID");
-            BackpackMenu menu = new BackpackMenu(1, player.getInventory(), data, BackpackTier.IRON, source, Backpacks.getId(worn));
-            check(helper, menu.stillValid(player), slots.id() + ": the open backpack closes");
-
-            install(data, 0, UpgradeType.PICKUP, UpgradeConfig.DEFAULT.withFilter(0, new ItemStack(Items.COBBLESTONE)));
-            ItemStack rest = BackpackUpgrades.absorb(player, new ItemStack(Items.COBBLESTONE, 16));
-            check(helper, rest.isEmpty() && count(data, Items.COBBLESTONE) == 16, slots.id() + ": the pickup upgrade didn't work");
-            if (slots.id().equals("trinkets")) {
-                // Trinkets doesn't tick items, so OmniVault does: the tooltip summary catches up.
-                helper.runAfterDelay(25, () -> {
-                    BackpackSummary summary = worn.get(BackpackContent.SUMMARY.get());
-                    check(helper, summary != null && summary.used() == 1, slots.id() + ": the worn backpack isn't ticked: " + summary);
-                });
-            }
-        }
-        helper.runAfterDelay(30, helper::succeed);
     }
 }

@@ -26,7 +26,8 @@ neoForge {
     addModdingDependenciesTo(sourceSets.gametest)
     runs {
         configureEach {
-            systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
+            // With Curios installed, only its own tests: the others' mock players can't join (see AccessoryGameTests).
+            systemProperty('neoforge.enabledGameTestNamespaces', project.hasProperty('withAccessories') ? 'omnivault_accessories' : mod_id)
             ideName = "NeoForge ${it.name.capitalize()} (${project.path})"
         }
         client {

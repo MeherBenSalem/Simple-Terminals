@@ -13,6 +13,15 @@
 
 - **Right-click** it in your hand to open it, or press **B** to open the one you wear (or the first one in your inventory).
 - **Wear it** in the chest armour slot; it shows on your back.
+- **Keep your chestplate on** with a mod that adds a back slot: put the backpack there instead. It shows on your back,
+  opens with **B** and its upgrades keep working. OmniVault works with these, all optional:
+
+  | Minecraft | Fabric | Forge / NeoForge |
+  | --- | --- | --- |
+  | 1.20.1, 1.21.1 | Trinkets (`chest/back` slot) | Curios (`back` slot) |
+  | 26.2, 26.3 | Trinkets Updated (`chest/back` slot) | Curios (`back` slot) or Trinkets Updated |
+
+  Other slots take backpacks too once their item tag includes `#omnivault:backpacks`.
 - **Sneak-right-click** a block face to put it down as a block; right-click the placed backpack to open it and break it to
   pick it up again. The placed backpack works with hoppers and pipes.
 - **Sort** compacts and orders the contents; large backpacks scroll.
