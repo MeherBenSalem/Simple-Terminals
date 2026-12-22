@@ -2476,6 +2476,17 @@ def upgrade_sprites():
     t.set(6, 6, RED[1])
     t.set(9, 5, RED[1])
     icons['redstone_upgrade'] = t
+    # filter: a funnel with a plus
+    t = Tex(16)
+    card(t, GREEN)
+    t.hline(4, 9, 5, GREEN[4])
+    t.hline(5, 8, 6, GREEN[3])
+    t.hline(6, 7, 7, GREEN[3])
+    t.vline(6, 8, 9, GREEN[2])
+    t.vline(7, 8, 10, GREEN[2])
+    t.hline(9, 11, 9, GREEN[4])
+    t.vline(10, 8, 10, GREEN[4])
+    icons['filter_upgrade'] = t
     for name, t in icons.items():
         t.save(f'item/{name}')
         kit.item_model(name)
@@ -2703,6 +2714,7 @@ def recipes():
     shapeless('fuzzy_upgrade', [ov('upgrade_base'), mc('comparator'), '#minecraft:wool'])
     shapeless('range_upgrade', [ov('upgrade_base'), mc('ender_pearl'), mc('amethyst_shard')])
     shapeless('redstone_upgrade', [ov('upgrade_base'), mc('redstone_torch'), mc('redstone')])
+    shapeless('filter_upgrade', [ov('upgrade_base'), mc('item_frame'), mc('paper')])
     shaped('quantum_upgrade_template', ['DQD', 'OSO', 'DOD'],
            {'D': mc('diamond'), 'Q': ov('quantum_processor'), 'O': ov('omnium_ingot'), 'S': mc('echo_shard')})
     shaped('omni_tool', ['I I', ' O ', ' I '], {'I': mc('iron_ingot'), 'O': ov('omnium_ingot')})

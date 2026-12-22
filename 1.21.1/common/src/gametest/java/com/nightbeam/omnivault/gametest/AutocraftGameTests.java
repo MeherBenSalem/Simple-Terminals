@@ -434,7 +434,7 @@ public class AutocraftGameTests {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         PatternTerminalMenu menu = new PatternTerminalMenu(1, player.getInventory(), terminal);
         // A furnace recipe arrives as a processing recipe, amounts capped at one pattern slot's limit.
-        menu.transfer(true, List.of(new ItemStack(Items.RAW_GOLD, 100)), List.of(new ItemStack(Items.GOLD_INGOT)));
+        menu.transfer(true, List.of(new ItemStack(Items.RAW_GOLD, 100)), List.of(new ItemStack(Items.GOLD_INGOT)), "");
         helper.assertTrue(menu.processing() && terminal.processing(), "processing mode");
         helper.assertTrue(terminal.inputs().getItem(0).is(Items.RAW_GOLD) && terminal.inputs().getItem(0).getCount() == PatternData.MAX_SLOT_AMOUNT,
                 "input amount clamped");
@@ -443,7 +443,7 @@ public class AutocraftGameTests {
         List<ItemStack> grid = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
         grid.set(0, new ItemStack(Items.OAK_PLANKS, 5));
         grid.set(3, new ItemStack(Items.OAK_PLANKS));
-        menu.transfer(false, grid, List.of(new ItemStack(Items.DIAMOND)));
+        menu.transfer(false, grid, List.of(new ItemStack(Items.DIAMOND)), "");
         helper.assertFalse(menu.processing(), "crafting mode");
         helper.assertTrue(terminal.inputs().getItem(0).getCount() == 1 && terminal.inputs().getItem(3).is(Items.OAK_PLANKS)
                 && terminal.inputs().getItem(1).isEmpty(), "grid shape kept, one item per cell");
@@ -466,5 +466,42 @@ public class AutocraftGameTests {
         CraftingProcessorBlockEntity processor = (CraftingProcessorBlockEntity) helper.getBlockEntity(PROCESSOR);
         helper.assertTrue(!processor.isBusy(), "a new processor is idle");
         helper.succeed();
+    }
+
+    /** Patterns for either of two recipes with the same ingredients craft what they were encoded for. */
+    @GameTest(template = Templates.FLOOR)
+    public static void patternsCraftEitherConflictingRecipe(GameTestHelper helper) {
+        network(helper, true, true);
+        BlockPos pos = new BlockPos(6, 1, 5);
+        helper.setBlock(pos, AutocraftContent.PATTERN_TERMINAL.get().defaultBlockState().setValue(OrientedDeviceBlock.FACING, Direction.SOUTH));
+        PatternTerminalBlockEntity terminal = (PatternTerminalBlockEntity) helper.getBlockEntity(pos);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        PatternTerminalMenu menu = new PatternTerminalMenu(1, player.getInventory(), terminal);
+        terminal.patterns().setItem(0, new ItemStack(AutocraftContent.BLANK_PATTERN.get(), 2));
+        terminal.inputs().setItem(0, new ItemStack(Items.AMETHYST_SHARD));
+        terminal.inputs().setItem(3, new ItemStack(Items.BONE));
+        menu.clickMenuButton(player, PatternTerminalMenu.BUTTON_ENCODE);
+        ItemStack first = terminal.patterns().getItem(1).copy();
+        terminal.patterns().setItem(1, ItemStack.EMPTY);
+        menu.clickMenuButton(player, PatternTerminalMenu.BUTTON_NEXT_RECIPE);
+        menu.clickMenuButton(player, PatternTerminalMenu.BUTTON_ENCODE);
+        ItemStack second = terminal.patterns().getItem(1).copy();
+        Item firstMade = PatternItem.data(first).primaryOutput().getItem();
+        Item secondMade = PatternItem.data(second).primaryOutput().getItem();
+        helper.assertTrue(firstMade != secondMade && java.util.Set.of(Items.CLOCK, Items.COMPASS).equals(java.util.Set.of(firstMade, secondMade)),
+                "each recipe can be encoded, got " + firstMade + " and " + secondMade);
+        provider(helper, PROVIDER, Direction.NORTH, first, second);
+        helper.runAfterDelay(5, () -> {
+            store(helper, Items.AMETHYST_SHARD, 2);
+            store(helper, Items.BONE, 2);
+            helper.assertTrue(crafting(helper).start(key(Items.CLOCK), 1, null).started(), "the clock job starts");
+            helper.runAfterDelay(1, () -> helper.succeedWhen(() -> {
+                helper.assertTrue(count(helper, Items.CLOCK) == 1, "one clock, got " + count(helper, Items.CLOCK));
+                if (count(helper, Items.COMPASS) == 0 && idle(helper)) {
+                    helper.assertTrue(crafting(helper).start(key(Items.COMPASS), 2, null).started(), "the compass job starts");
+                }
+                helper.assertTrue(count(helper, Items.COMPASS) == 2, "two compasses, got " + count(helper, Items.COMPASS));
+            }));
+        });
     }
 }

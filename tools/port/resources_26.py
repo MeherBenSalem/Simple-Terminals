@@ -331,8 +331,11 @@ def convert_data(output, target, version):
 
 def convert_gametest(output, target_gametest):
     for path in sorted(SOURCE_GAMETEST.rglob('*')):
-        if path.is_file():
-            output.copy(target_gametest / path.relative_to(SOURCE_GAMETEST), path)
+        relative = path.relative_to(SOURCE_GAMETEST)
+        if path.suffix == '.json' and relative.parts[2] == 'recipe':
+            output.json(target_gametest / relative, convert_recipe(load(path)))
+        elif path.is_file():
+            output.copy(target_gametest / relative, path)
 
 
 def pack_mcmeta(version):

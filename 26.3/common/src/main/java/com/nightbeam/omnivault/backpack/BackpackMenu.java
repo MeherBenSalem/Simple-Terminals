@@ -5,6 +5,7 @@ import com.nightbeam.omnivault.backpack.upgrade.UpgradeConfig;
 import com.nightbeam.omnivault.backpack.upgrade.UpgradeType;
 import com.nightbeam.omnivault.menu.OVMenu;
 import com.nightbeam.omnivault.util.InventorySorting;
+import com.nightbeam.omnivault.util.RecipeChoices;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,14 +21,9 @@ import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -42,6 +38,9 @@ import java.util.UUID;
 public class BackpackMenu extends OVMenu implements InventorySorting.Sortable {
     /** {@code clickMenuButton} ids at or above this scroll to row {@code id - SCROLL_BUTTON}. */
     public static final int SCROLL_BUTTON = 1000;
+    /** Crafting tab: use the next or previous recipe when several fit the grid. */
+    public static final int BUTTON_NEXT_RECIPE = 0;
+    public static final int BUTTON_PREVIOUS_RECIPE = 1;
 
     public static final int ACTION_FILTER = 0;
     public static final int ACTION_ALLOW = 1;
@@ -65,6 +64,7 @@ public class BackpackMenu extends OVMenu implements InventorySorting.Sortable {
     private final DataSlot usedSlots = DataSlot.standalone();
     private final TransientCraftingContainer craftGrid = new TransientCraftingContainer(this, 3, 3);
     private final ResultContainer craftResult = new ResultContainer();
+    private final RecipeChoices choices = new RecipeChoices();
     private final int upgradeStart;
     private final int craftResultIndex;
     private final int craftGridStart;
@@ -106,6 +106,16 @@ public class BackpackMenu extends OVMenu implements InventorySorting.Sortable {
             public boolean isActive() {
                 return craftingActive();
             }
+
+            @Override
+            public void onTake(Player player, ItemStack stack) {
+                if (player.level().isClientSide() || choices.count() < 2) {
+                    super.onTake(player, stack);
+                    return;
+                }
+                checkTakeAchievements(stack);
+                RecipeChoices.consume(craftGrid, choices.current(), player);
+            }
         });
         craftGridStart = slots.size();
         for (int i = 0; i < 9; i++) {
@@ -120,6 +130,7 @@ public class BackpackMenu extends OVMenu implements InventorySorting.Sortable {
         addPlayerInventory(inventory, layout.inventoryX(), layout.inventoryY());
         addDataSlot(scrollRow);
         addDataSlot(usedSlots);
+        choices.addTo(this::addDataSlot);
         if (data != null) {
             usedSlots.set(data.items().usedSlots());
         }
@@ -185,6 +196,10 @@ public class BackpackMenu extends OVMenu implements InventorySorting.Sortable {
         return craftGridStart;
     }
 
+    public RecipeChoices choices() {
+        return choices;
+    }
+
     /** Menu index of the player slot holding this (open) backpack, which cannot be moved; -1 if none. */
     public int lockedMenuSlot() {
         return lockedMenuSlot;
@@ -246,6 +261,13 @@ public class BackpackMenu extends OVMenu implements InventorySorting.Sortable {
                 scrollRow.set(row);
                 // Every visible slot now shows a different backing slot: resend them all.
                 sendAllDataToRemote();
+            }
+            return true;
+        }
+        if (id == BUTTON_NEXT_RECIPE || id == BUTTON_PREVIOUS_RECIPE) {
+            choices.cycle(id == BUTTON_NEXT_RECIPE ? 1 : -1);
+            if (player instanceof ServerPlayer serverPlayer) {
+                updateCraftingResult(serverPlayer);
             }
             return true;
         }
@@ -337,17 +359,11 @@ public class BackpackMenu extends OVMenu implements InventorySorting.Sortable {
     }
 
     private void updateCraftingResult(ServerPlayer serverPlayer) {
-        CraftingInput input = craftGrid.asCraftInput();
         ItemStack result = ItemStack.EMPTY;
         if (hasUpgrade(UpgradeType.CRAFTING)) {
-            Optional<RecipeHolder<CraftingRecipe>> recipe = serverPlayer.level().recipeAccess()
-                    .getRecipeFor(RecipeType.CRAFTING, input, serverPlayer.level());
-            if (recipe.isPresent() && craftResult.setRecipeUsed(serverPlayer, recipe.get())) {
-                ItemStack assembled = recipe.get().value().assemble(input);
-                if (assembled.isItemEnabled(serverPlayer.level().enabledFeatures())) {
-                    result = assembled;
-                }
-            }
+            result = choices.update(serverPlayer, craftGrid.asCraftInput(), craftResult);
+        } else {
+            choices.clear();
         }
         craftResult.setItem(0, result);
         setRemoteSlot(craftResultIndex, result);

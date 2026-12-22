@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleContainer;
@@ -26,12 +27,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.Optional;
 
-/** Shared state for import, export and storage buses: a 9-slot ghost filter and upgrade slots. */
+/** Shared state for import, export and storage buses: a ghost filter (9 slots, more in a storage bus) and upgrade slots. */
 public abstract class BusBlockEntity extends NetworkNodeBlockEntity implements MenuDevice {
     public static final int FILTER_SLOTS = 9;
     public static final int UPGRADE_SLOTS = 4;
 
-    protected final ObservedContainer filter = new ObservedContainer(FILTER_SLOTS) {
+    protected final ObservedContainer filter = new ObservedContainer(maxFilterSlots()) {
         @Override
         public int getMaxStackSize() {
             return 1;
@@ -73,6 +74,20 @@ public abstract class BusBlockEntity extends NetworkNodeBlockEntity implements M
         }
     }
 
+    /** How many filter slots this kind of bus can ever have. Called while the bus is constructed, so it must be a constant. */
+    protected int maxFilterSlots() {
+        return FILTER_SLOTS;
+    }
+
+    /** The filter slots in use: nine, plus nine per Filter Upgrade. Entries past them are kept but ignored. */
+    public int filterSlots() {
+        return filterSlots(filter, upgrades);
+    }
+
+    public static int filterSlots(Container filter, Container upgrades) {
+        return Math.min(filter.getContainerSize(), FILTER_SLOTS * (1 + upgradeCount(upgrades, UpgradeItem.Kind.FILTER)));
+    }
+
     public SimpleContainer filter() {
         return filter;
     }
@@ -99,8 +114,12 @@ public abstract class BusBlockEntity extends NetworkNodeBlockEntity implements M
     }
 
     public int upgradeCount(UpgradeItem.Kind kind) {
+        return upgradeCount(upgrades, kind);
+    }
+
+    private static int upgradeCount(Container upgrades, UpgradeItem.Kind kind) {
         int count = 0;
-        for (int slot = 0; slot < UPGRADE_SLOTS; slot++) {
+        for (int slot = 0; slot < upgrades.getContainerSize(); slot++) {
             if (upgrades.getItem(slot).getItem() instanceof UpgradeItem upgrade && upgrade.kind() == kind) {
                 count++;
             }
@@ -121,24 +140,28 @@ public abstract class BusBlockEntity extends NetworkNodeBlockEntity implements M
     }
 
     public boolean filterIsEmpty() {
-        return filter.isEmpty();
+        for (int slot = 0; slot < filterSlots(); slot++) {
+            if (!filter.getItem(slot).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Whether the filter lets {@code key} through. An empty allow-list lets everything through. */
     public boolean passes(ItemKey key) {
         boolean fuzzy = upgradeCount(UpgradeItem.Kind.FUZZY) > 0;
         boolean listed = false;
-        for (int slot = 0; slot < FILTER_SLOTS; slot++) {
+        boolean empty = true;
+        for (int slot = 0; slot < filterSlots(); slot++) {
             ItemStack entry = filter.getItem(slot);
+            empty &= entry.isEmpty();
             if (!entry.isEmpty() && (fuzzy ? entry.is(key.item()) : key.matches(entry))) {
                 listed = true;
                 break;
             }
         }
-        if (filter.isEmpty()) {
-            return true;
-        }
-        return denyList != listed;
+        return empty || denyList != listed;
     }
 
     /**
@@ -148,7 +171,7 @@ public abstract class BusBlockEntity extends NetworkNodeBlockEntity implements M
     public boolean passesFluid(FluidKey key) {
         boolean anyBucket = false;
         boolean listed = false;
-        for (int slot = 0; slot < FILTER_SLOTS; slot++) {
+        for (int slot = 0; slot < filterSlots(); slot++) {
             ItemStack entry = filter.getItem(slot);
             FluidKey listedFluid = FluidKey.fromBucket(entry.getItem());
             if (listedFluid != null) {
@@ -159,7 +182,7 @@ public abstract class BusBlockEntity extends NetworkNodeBlockEntity implements M
             }
         }
         if (!anyBucket) {
-            return filter.isEmpty() || denyList;
+            return filterIsEmpty() || denyList;
         }
         return denyList != listed;
     }

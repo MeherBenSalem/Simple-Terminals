@@ -3,6 +3,7 @@ package com.nightbeam.omnivault.autocraft.client;
 import com.nightbeam.omnivault.autocraft.menu.PatternTerminalMenu;
 import com.nightbeam.omnivault.client.gui.GuiStyle;
 import com.nightbeam.omnivault.client.gui.OVButton;
+import com.nightbeam.omnivault.client.gui.RecipeChoiceButton;
 import com.nightbeam.omnivault.network.client.TerminalScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -11,6 +12,8 @@ import net.minecraft.world.entity.player.Inventory;
 /** The network grid plus the pattern workbench: ghost recipe, mode, blank and encoded pattern slots. */
 public class PatternTerminalScreen extends TerminalScreen<PatternTerminalMenu> {
     private static final int ENCODE_X = 131;
+
+    private RecipeChoiceButton recipeButton;
 
     public PatternTerminalScreen(PatternTerminalMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -32,6 +35,8 @@ public class PatternTerminalScreen extends TerminalScreen<PatternTerminalMenu> {
         addRenderableWidget(new OVButton(leftPos - 20, topPos + 80, 18, 18, () -> Component.literal("⚙"),
                 () -> Component.translatable("gui.omnivault.pattern.status"),
                 () -> click(PatternTerminalMenu.BUTTON_STATUS)));
+        recipeButton = addRenderableWidget(new RecipeChoiceButton(leftPos + PatternTerminalMenu.OUTPUT_X - 5, top + 43, menu.choices(),
+                () -> click(hasShiftDown() ? PatternTerminalMenu.BUTTON_PREVIOUS_RECIPE : PatternTerminalMenu.BUTTON_NEXT_RECIPE)));
     }
 
     private void click(int id) {
@@ -40,6 +45,7 @@ public class PatternTerminalScreen extends TerminalScreen<PatternTerminalMenu> {
 
     @Override
     protected void renderExtraBackground(GuiGraphics graphics, int mouseX, int mouseY) {
+        recipeButton.refresh(!menu.processing());
         int top = topPos + menu.craftTop();
         GuiStyle.panel(graphics, leftPos + 4, top - 4, 172, 3 * 18 + 8);
         GuiStyle.slots(graphics, leftPos + PatternTerminalMenu.CRAFT_X - 1, top - 1, 3, 3);

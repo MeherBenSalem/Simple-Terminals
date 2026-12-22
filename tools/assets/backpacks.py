@@ -762,6 +762,14 @@ def data_files():
     # Shulker boxes are already refused by Item.canFitInsideContainerItems(); the convention tag catches modded ones.
     tag('item', 'not_allowed_in_backpacks', [f'#{MOD}:backpacks', {'id': '#c:shulker_boxes', 'required': False}])
     tag('item', 'dyeable', [f'{MOD}:leather_backpack'], namespace='minecraft')
+    # Lets backpacks go in the back slot of Trinkets and Curios and gives players that slot. Nothing reads these
+    # files when the mod isn't installed.
+    tag('item', 'chest/back', [f'#{MOD}:backpacks'], namespace='trinkets')
+    write_json(DATA.parent / 'trinkets' / 'entities' / f'{MOD}.json', {
+        'entities': ['player'], 'slots': ['chest/back']})
+    tag('item', 'back', [f'#{MOD}:backpacks'], namespace='curios')
+    write_json(DATA / 'curios' / 'entities' / 'back.json', {
+        'entities': ['minecraft:player'], 'slots': ['back']})
 
 
 # =============================================================================================

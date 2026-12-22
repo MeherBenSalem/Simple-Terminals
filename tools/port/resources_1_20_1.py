@@ -276,7 +276,11 @@ def build():
         common[target] = dump(data).encode()
 
     for source in sorted(p for p in SOURCE_GAMETEST.rglob('*') if p.is_file()):
-        gametest[data_path(source.relative_to(SOURCE_GAMETEST))] = source.read_bytes()
+        target = data_path(source.relative_to(SOURCE_GAMETEST))
+        if target.suffix == '.json' and target.parts[2] == 'recipes':
+            gametest[target] = dump(convert_recipe(json.loads(source.read_text()), set())).encode()
+        else:
+            gametest[target] = source.read_bytes()
 
     fabric[Path('models', 'item', 'default.json')] = dump({'parent': 'minecraft:item/generated'}).encode()
     return {TARGET: common, TARGET_GAMETEST: gametest, TARGET_FABRIC: fabric}

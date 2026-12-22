@@ -2,12 +2,15 @@ package com.nightbeam.omnivault.fabric;
 
 import com.nightbeam.omnivault.OmniVault;
 import com.nightbeam.omnivault.OmniVaultCommon;
+import com.nightbeam.omnivault.backpack.AccessorySlots;
 import com.nightbeam.omnivault.backpack.BackpackHooks;
 import com.nightbeam.omnivault.drawer.DrawerInteraction;
+import com.nightbeam.omnivault.fabric.compat.TrinketsSlots;
 import com.nightbeam.omnivault.fabric.transfer.FabricStorageExposure;
 import com.nightbeam.omnivault.packet.PacketCodec;
 import com.nightbeam.omnivault.packet.PacketRegistrar;
 import com.nightbeam.omnivault.packet.Payload;
+import com.nightbeam.omnivault.platform.Services;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -58,6 +61,9 @@ public class OmniVaultFabric implements ModInitializer {
     @Override
     public void onInitialize() {
         OmniVaultCommon.init();
+        if (Services.PLATFORM.isModLoaded(TrinketsSlots.MOD_ID)) {
+            AccessorySlots.register(new TrinketsSlots());
+        }
         FabricRegistryHelper.registerAll();
         LegacyAliases.register();
         registerPayloads();

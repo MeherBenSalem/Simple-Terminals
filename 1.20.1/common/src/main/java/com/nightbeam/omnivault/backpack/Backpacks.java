@@ -116,10 +116,17 @@ public final class Backpacks {
         return slots;
     }
 
-    /** The backpack the open-backpack key opens: the worn one, else the first one in the inventory; -1 for none. */
-    public static int slotForKey(Player player) {
-        List<Integer> slots = carriedSlots(player);
-        return slots.isEmpty() ? -1 : slots.get(0);
+    /** The backpacks the player carries, worn ones first: chest slot, other mods' slots, then the inventory. */
+    public static List<BackpackSource> carried(Player player) {
+        List<BackpackSource> carried = new ArrayList<>();
+        for (int slot : carriedSlots(player)) {
+            carried.add(new BackpackSource.Held(slot));
+        }
+        int worn = isBackpack(player.getInventory().getItem(CHEST_SLOT)) ? 1 : 0;
+        for (AccessorySlots.Worn accessory : AccessorySlots.allWorn(player)) {
+            carried.add(worn++, accessory.source());
+        }
+        return carried;
     }
 
     public static void open(ServerPlayer player, BackpackSource source) {

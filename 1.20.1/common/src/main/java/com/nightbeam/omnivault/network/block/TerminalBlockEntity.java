@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class TerminalBlockEntity extends NetworkNodeBlockEntity implements MenuDevice, TerminalHost {
     private final NonNullList<ItemStack> craftingGrid = NonNullList.withSize(9, ItemStack.EMPTY);
+    private String pickedRecipe = "";
 
     public TerminalBlockEntity(BlockPos pos, BlockState state) {
         super(NetworkContent.TERMINAL_BE.get(), pos, state);
@@ -53,6 +54,17 @@ public class TerminalBlockEntity extends NetworkNodeBlockEntity implements MenuD
     }
 
     @Override
+    public String pickedRecipe() {
+        return pickedRecipe;
+    }
+
+    @Override
+    public void setPickedRecipe(String recipeId) {
+        pickedRecipe = recipeId;
+        setChanged();
+    }
+
+    @Override
     public void openMenu(ServerPlayer player) {
         boolean crafting = kind() == TerminalBlock.Kind.CRAFTING;
         Services.PLATFORM.openMenu(player, new SimpleMenuProvider((id, inventory, p) -> crafting
@@ -74,6 +86,9 @@ public class TerminalBlockEntity extends NetworkNodeBlockEntity implements MenuD
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         ContainerHelper.saveAllItems(tag, craftingGrid);
+        if (!pickedRecipe.isEmpty()) {
+            tag.putString("recipe", pickedRecipe);
+        }
     }
 
     @Override
@@ -81,5 +96,6 @@ public class TerminalBlockEntity extends NetworkNodeBlockEntity implements MenuD
         super.load(tag);
         craftingGrid.clear();
         ContainerHelper.loadAllItems(tag, craftingGrid);
+        pickedRecipe = tag.getString("recipe");
     }
 }

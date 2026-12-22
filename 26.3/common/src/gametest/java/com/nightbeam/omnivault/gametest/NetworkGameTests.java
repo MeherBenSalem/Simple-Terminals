@@ -12,8 +12,11 @@ import com.nightbeam.omnivault.network.block.NexusCoreBlockEntity;
 import com.nightbeam.omnivault.network.block.OrientedDeviceBlock;
 import com.nightbeam.omnivault.network.block.SignalEmitterBlock;
 import com.nightbeam.omnivault.network.block.SignalEmitterBlockEntity;
+import com.nightbeam.omnivault.network.block.StorageBusBlockEntity;
+import com.nightbeam.omnivault.network.block.TerminalBlockEntity;
 import com.nightbeam.omnivault.network.cell.CellTier;
 import com.nightbeam.omnivault.network.cell.StorageCellItem;
+import com.nightbeam.omnivault.network.menu.CraftingTerminalMenu;
 import com.nightbeam.omnivault.platform.Services;
 import com.nightbeam.omnivault.storage.ItemKey;
 import com.nightbeam.omnivault.storage.SlotAccess;
@@ -21,11 +24,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class NetworkGameTests {
     private static final BlockPos CORE = new BlockPos(1, 1, 4);
@@ -342,7 +349,7 @@ public class NetworkGameTests {
             for (int i = 0; i < 9; i++) {
                 slots.add(i == 0 || i == 1 || i == 3 || i == 4 ? java.util.List.of(new ItemStack(Items.OAK_PLANKS)) : java.util.List.of());
             }
-            menu.transferRecipe(player, slots);
+            menu.transferRecipe(player, slots, "");
             helper.assertTrue(menu.getSlot(menu.resultIndex()).getItem().is(Items.CRAFTING_TABLE), "transfer sets up a crafting table recipe");
             helper.assertTrue(network.storage().getCount(planks) == 60, "transfer took four planks from the network");
             // Shift-click the result: the grid refills from the network until the planks run out.
@@ -374,7 +381,7 @@ public class NetworkGameTests {
             for (int i = 0; i < 9; i++) {
                 slots.add(i == 0 || i == 3 ? java.util.List.of(new ItemStack(Items.OAK_PLANKS)) : java.util.List.of());
             }
-            menu.transferRecipe(player, slots);
+            menu.transferRecipe(player, slots, "");
             helper.assertTrue(menu.getSlot(menu.resultIndex()).getItem().is(Items.STICK), "transfer sets up the stick recipe");
             helper.assertTrue(network.storage().getCount(planks) == 638, "transfer took two planks from the network");
             // Shift-click the result: it stops at one stack of sticks, not at the end of the planks.
@@ -510,5 +517,83 @@ public class NetworkGameTests {
         monitor.setDisplayed(new ItemStack(Items.GLOWSTONE_DUST));
         helper.runAfterDelay(5, () -> network(helper).storage().insert(ItemKey.of(new ItemStack(Items.GLOWSTONE_DUST)), 321, false));
         helper.succeedWhen(() -> helper.assertTrue(monitor.count() == 321, "monitor shows the network count"));
+    }
+
+    /** The nine filter slots work as before; each Filter Upgrade brings nine more into use, and taking it out only pauses them. */
+    @GameTest(structure = Templates.FLOOR, maxTicks = Templates.TICKS)
+    public void filterUpgradesAddStorageBusSlots(GameTestHelper helper) {
+        spine(helper);
+        facing(helper, new BlockPos(5, 1, 5), NetworkContent.STORAGE_BUS.get(), Direction.SOUTH);
+        helper.setBlock(new BlockPos(5, 1, 6), Blocks.CHEST);
+        StorageBusBlockEntity bus = helper.getBlockEntity(new BlockPos(5, 1, 5), StorageBusBlockEntity.class);
+        ItemKey stick = ItemKey.of(new ItemStack(Items.STICK));
+        ItemKey apple = ItemKey.of(new ItemStack(Items.APPLE));
+        ItemKey clay = ItemKey.of(new ItemStack(Items.CLAY_BALL));
+        bus.filter().setItem(8, new ItemStack(Items.STICK));
+        helper.assertTrue(bus.filterSlots() == 9, "nine slots without upgrades, got " + bus.filterSlots());
+        helper.assertTrue(bus.passes(stick) && !bus.passes(apple), "the nine slots filter as before");
+
+        bus.upgrades().setItem(0, new ItemStack(CoreContent.FILTER_UPGRADE.get()));
+        bus.upgrades().setItem(1, new ItemStack(CoreContent.FILTER_UPGRADE.get()));
+        helper.assertTrue(bus.filterSlots() == 27, "two upgrades make 27 slots, got " + bus.filterSlots());
+        bus.filter().setItem(26, new ItemStack(Items.APPLE));
+        helper.assertTrue(bus.passes(stick) && bus.passes(apple) && !bus.passes(clay), "slot 27 is part of the filter");
+        bus.upgrades().setItem(1, ItemStack.EMPTY);
+        helper.assertTrue(bus.passes(stick) && !bus.passes(apple), "slots without an upgrade are ignored");
+        helper.assertTrue(bus.filter().getItem(26).is(Items.APPLE), "but keep their entry");
+        bus.upgrades().setItem(1, new ItemStack(CoreContent.FILTER_UPGRADE.get()));
+        bus.upgrades().setItem(2, new ItemStack(CoreContent.FILTER_UPGRADE.get()));
+        bus.upgrades().setItem(3, new ItemStack(CoreContent.FILTER_UPGRADE.get()));
+        helper.assertTrue(bus.filterSlots() == StorageBusBlockEntity.MAX_FILTER_SLOTS, "four upgrades reach the maximum");
+        helper.runAfterDelay(25, () -> {
+            StorageNetwork network = network(helper);
+            helper.assertTrue(network.storage().insert(apple, 10, false) == 10, "the chest takes the item from slot 27");
+            helper.assertTrue(network.storage().insert(clay, 10, false) == 0, "and nothing that isn't listed");
+            helper.succeed();
+        });
+    }
+
+    /** Two recipes fit the same grid (see the gametest recipes conflict_a and conflict_b): the player picks one and it stays picked. */
+    @GameTest(structure = Templates.FLOOR, maxTicks = Templates.TICKS)
+    public void craftingTerminalPicksBetweenRecipes(GameTestHelper helper) {
+        spine(helper);
+        driveWithCell(helper, new BlockPos(3, 1, 5), CellTier.T4K);
+        helper.setBlock(new BlockPos(5, 1, 5), NetworkContent.CRAFTING_TERMINAL.get().defaultBlockState()
+                .setValue(OrientedDeviceBlock.FACING, Direction.SOUTH));
+        helper.runAfterDelay(5, () -> {
+            StorageNetwork network = network(helper);
+            ItemKey shard = ItemKey.of(new ItemStack(Items.AMETHYST_SHARD));
+            network.storage().insert(shard, 64, false);
+            network.storage().insert(ItemKey.of(new ItemStack(Items.BONE)), 64, false);
+            ServerPlayer player = helper.makeMockServerPlayerInLevel();
+            player.getInventory().clearContent();
+            TerminalBlockEntity terminal = helper.getBlockEntity(new BlockPos(5, 1, 5), TerminalBlockEntity.class);
+            CraftingTerminalMenu menu = new CraftingTerminalMenu(1, player.getInventory(), terminal);
+            player.containerMenu = menu;
+            List<List<ItemStack>> slots = new ArrayList<>();
+            for (int i = 0; i < 9; i++) {
+                slots.add(i == 0 ? List.of(new ItemStack(Items.AMETHYST_SHARD)) : i == 3 ? List.of(new ItemStack(Items.BONE)) : List.of());
+            }
+            menu.transferRecipe(player, slots, "omnivault:conflict_b");
+            helper.assertTrue(menu.choices().count() == 2, "two recipes fit, got " + menu.choices().count());
+            helper.assertTrue(menu.getSlot(menu.resultIndex()).getItem().is(Items.COMPASS), "the recipe viewer's recipe is used");
+            menu.clickMenuButton(player, CraftingTerminalMenu.BUTTON_NEXT_RECIPE);
+            helper.assertTrue(menu.getSlot(menu.resultIndex()).getItem().is(Items.CLOCK), "next goes to the other recipe");
+            menu.clickMenuButton(player, CraftingTerminalMenu.BUTTON_PREVIOUS_RECIPE);
+            helper.assertTrue(menu.getSlot(menu.resultIndex()).getItem().is(Items.COMPASS), "previous comes back");
+            // Craft a stack: the grid refills from the network and the pick stays.
+            menu.clicked(menu.resultIndex(), 0, net.minecraft.world.inventory.ContainerInput.QUICK_MOVE, player);
+            helper.assertTrue(player.getInventory().countItem(Items.COMPASS) == 64 && player.getInventory().countItem(Items.CLOCK) == 0,
+                    "a stack of the picked result, got " + player.getInventory().countItem(Items.COMPASS));
+            helper.assertTrue(network.storage().getCount(shard) == 31, "32 crafts and a refill used 33 shards, left " + network.storage().getCount(shard));
+            helper.assertTrue(menu.getSlot(menu.resultIndex()).getItem().is(Items.COMPASS), "the pick survives crafting");
+            // The terminal remembers it for the next player who opens it.
+            CraftingTerminalMenu reopened = new CraftingTerminalMenu(2, player.getInventory(), terminal);
+            helper.assertTrue(reopened.getSlot(reopened.resultIndex()).getItem().is(Items.COMPASS), "the terminal keeps the pick");
+            // A grid only one recipe fits has nothing to pick.
+            menu.clickMenuButton(player, CraftingTerminalMenu.BUTTON_CLEAR);
+            helper.assertTrue(menu.choices().count() == 0 && menu.getSlot(menu.resultIndex()).getItem().isEmpty(), "an empty grid makes nothing");
+            helper.succeed();
+        });
     }
 }

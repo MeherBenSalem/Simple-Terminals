@@ -19,6 +19,8 @@ dependencies {
     annotationProcessor 'io.github.llamalad7:mixinextras-common:0.5.3'
     // JEI is optional at runtime; the plugin class only loads when JEI is installed.
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    // Trinkets Updated is optional too: one jar for both loaders.
+    compileOnly("eu.pb4:trinkets:${trinkets_version}") { transitive = false }
 }
 
 configurations {

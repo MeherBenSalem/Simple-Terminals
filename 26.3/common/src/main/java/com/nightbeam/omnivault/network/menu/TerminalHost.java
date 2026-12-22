@@ -21,4 +21,12 @@ public interface TerminalHost {
 
     default void setChanged() {
     }
+
+    /** The recipe picked for grids that fit several, kept with the crafting grid; empty for none. */
+    default String pickedRecipe() {
+        return "";
+    }
+
+    default void setPickedRecipe(String recipeId) {
+    }
 }

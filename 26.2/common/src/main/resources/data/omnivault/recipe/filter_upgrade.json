@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "omnivault:upgrade_base",
+    "minecraft:item_frame",
+    "minecraft:paper"
+  ],
+  "result": {
+    "id": "omnivault:filter_upgrade",
+    "count": 1
+  }
+}

@@ -47,6 +47,9 @@ legacyForge {
         }
         gameTestServer {
             type = 'gameTestServer'
+            if (project.hasProperty('withAccessories')) {
+                systemProperty 'omnivault.gametest.accessories', 'curios'
+            }
             sourceSet = sourceSets.gametest
             gameDirectory = project.file('runs/gametest')
         }
@@ -59,8 +62,18 @@ legacyForge {
     }
 }
 
+// Remaps mods for the GameTest server from Forge's SRG names.
+obfuscation {
+    createRemappingConfiguration(configurations.gametestRuntimeOnly)
+}
+
 dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}"
+    compileOnly "top.theillusivec4.curios:curios-forge:${curios_version}:api"
+    // GameTests with a mod that adds a back slot: ./gradlew :forge:runGameTestServer -PwithAccessories
+    if (project.hasProperty('withAccessories')) {
+        modGametestRuntimeOnly "top.theillusivec4.curios:curios-forge:${curios_version}"
+    }
     gametestImplementation sourceSets.main.output
 }
 

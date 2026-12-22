@@ -2,7 +2,10 @@ package com.nightbeam.omnivault.neoforge;
 
 import com.nightbeam.omnivault.OmniVault;
 import com.nightbeam.omnivault.OmniVaultCommon;
+import com.nightbeam.omnivault.backpack.AccessorySlots;
+import com.nightbeam.omnivault.neoforge.compat.CuriosSlots;
 import com.nightbeam.omnivault.packet.PacketRegistrar;
+import com.nightbeam.omnivault.platform.Services;
 import com.nightbeam.omnivault.registry.ModCapabilities;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -28,10 +31,13 @@ import java.util.function.Supplier;
 
 @Mod(OmniVault.MOD_ID)
 public class OmniVaultNeoForge {
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
 
     public OmniVaultNeoForge(IEventBus modBus) {
         OmniVaultCommon.init();
+        if (Services.PLATFORM.isModLoaded(CuriosSlots.MOD_ID)) {
+            AccessorySlots.register(new CuriosSlots());
+        }
         NeoForgeRegistryHelper.attach(modBus);
         modBus.addListener(this::registerPayloads);
         modBus.addListener(this::registerCapabilities);

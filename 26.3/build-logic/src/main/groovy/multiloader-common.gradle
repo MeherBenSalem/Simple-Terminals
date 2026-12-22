@@ -46,6 +46,24 @@ repositories {
         }
         filter { includeGroup('mezz.jei') }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Illusive Soulworks'
+                url = 'https://maven.theillusivec4.top/'
+            }
+        }
+        filter { includeGroupAndSubgroups('top.theillusivec4') }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Nucleoid'
+                url = 'https://maven.nucleoid.xyz/releases'
+            }
+        }
+        filter { includeGroup('eu.pb4') }
+    }
 }
 
 publishing.publications.configureEach {

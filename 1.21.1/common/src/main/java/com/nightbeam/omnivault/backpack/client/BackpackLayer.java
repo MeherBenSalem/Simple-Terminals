@@ -3,6 +3,7 @@ package com.nightbeam.omnivault.backpack.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.nightbeam.omnivault.backpack.AccessorySlots;
 import com.nightbeam.omnivault.backpack.BackpackItem;
 import com.nightbeam.omnivault.backpack.BackpackTier;
 import com.nightbeam.omnivault.client.ClientPlatform;
@@ -22,13 +23,15 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
 
-/** Draws the backpack worn in the chest slot on the player's back, using the same model as the block. */
+/** Draws the backpack worn in the chest slot (or a Trinkets or Curios slot) on the player's back, using the same model as the block. */
 public class BackpackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final Direction[] SIDES = {Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST, null};
     /** Model-space (pixels) point that sits on the player's back just below the neck: top of the lid, back of the straps. */
     private static final float MODEL_TOP = 13.0f / 16;
     private static final float MODEL_BACK = 13.0f / 16;
     private static final float SCALE = 0.85f;
+    /** How far a chestplate sticks out: a backpack in another mod's slot sits on top of it. */
+    private static final float ARMOR_DEPTH = 1.0f / 16;
     private final RandomSource random = RandomSource.create();
 
     public BackpackLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent) {
@@ -38,7 +41,7 @@ public class BackpackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        ItemStack stack = player.getItemBySlot(EquipmentSlot.CHEST);
+        ItemStack stack = AccessorySlots.onBack(player);
         if (!(stack.getItem() instanceof BackpackItem item) || player.isInvisible()) {
             return;
         }
@@ -48,10 +51,12 @@ public class BackpackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         float g = (tint >> 8 & 0xFF) / 255f;
         float b = (tint & 0xFF) / 255f;
 
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        boolean overChestplate = !chest.isEmpty() && chest != stack;
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);
         // Just below the neck, against the back of the torso (+Z is the player's back in model space).
-        pose.translate(0, 1.0f / 16, 2.0f / 16);
+        pose.translate(0, 1.0f / 16, 2.0f / 16 + (overChestplate ? ARMOR_DEPTH : 0));
         pose.mulPose(Axis.XP.rotationDegrees(180));
         pose.scale(SCALE, SCALE, SCALE);
         pose.translate(-0.5f, -MODEL_TOP, -MODEL_BACK);

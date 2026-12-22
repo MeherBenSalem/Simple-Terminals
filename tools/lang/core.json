@@ -22,5 +22,7 @@
   "item.omnivault.range_upgrade.tooltip": "Adds wireless range to a Wireless Transmitter",
   "item.omnivault.redstone_upgrade": "Redstone Upgrade",
   "item.omnivault.redstone_upgrade.tooltip": "The device only runs while it receives a redstone signal",
+  "item.omnivault.filter_upgrade": "Filter Upgrade",
+  "item.omnivault.filter_upgrade.tooltip": "Adds 9 filter slots to a Storage Bus",
   "tooltip.omnivault.upgrade.max": "Up to %s per device"
 }

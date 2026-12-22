@@ -70,7 +70,7 @@ public abstract class OVMenu extends AbstractContainerMenu {
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
         if (slotId >= 0 && slotId < slots.size() && slots.get(slotId) instanceof GhostSlot ghost) {
-            if (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE || clickType == ClickType.CLONE) {
+            if (ghost.isActive() && (clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE || clickType == ClickType.CLONE)) {
                 ItemStack carried = getCarried();
                 ghost.set(carried.isEmpty() ? ItemStack.EMPTY : carried.copyWithCount(1));
                 ghost.setChanged();
@@ -81,9 +81,9 @@ public abstract class OVMenu extends AbstractContainerMenu {
     }
 
     /** Shift-click into a ghost filter: records the item in the first free filter slot if not already listed. */
-    protected static boolean addGhost(Container filter, ItemStack stack) {
+    protected static boolean addGhost(Container filter, int size, ItemStack stack) {
         int free = -1;
-        for (int slot = 0; slot < filter.getContainerSize(); slot++) {
+        for (int slot = 0; slot < size; slot++) {
             ItemStack entry = filter.getItem(slot);
             if (entry.isEmpty()) {
                 if (free < 0) {

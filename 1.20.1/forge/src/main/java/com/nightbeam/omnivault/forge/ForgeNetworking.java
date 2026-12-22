@@ -27,7 +27,7 @@ import java.util.function.Supplier;
  * each only ever arrives on the side it is meant for.
  */
 final class ForgeNetworking {
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
     static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(OmniVault.id("main"),
             () -> PROTOCOL_VERSION, PROTOCOL_VERSION::equals, PROTOCOL_VERSION::equals);
     private static final Map<ResourceLocation, ServerBound<?>> TO_SERVER = new HashMap<>();

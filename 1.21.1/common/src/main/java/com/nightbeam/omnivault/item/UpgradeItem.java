@@ -11,7 +11,7 @@ import java.util.List;
 /** An upgrade card for network devices (buses, transmitters, interfaces). */
 public class UpgradeItem extends Item {
     public enum Kind {
-        SPEED(4), STACK(4), FUZZY(1), RANGE(4), REDSTONE(1);
+        SPEED(4), STACK(4), FUZZY(1), RANGE(4), REDSTONE(1), FILTER(4);
 
         public final int maxPerDevice;
 

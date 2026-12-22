@@ -5,6 +5,7 @@ import com.nightbeam.omnivault.backpack.BackpackConfig;
 import com.nightbeam.omnivault.backpack.BackpackContent;
 import com.nightbeam.omnivault.backpack.BackpackData;
 import com.nightbeam.omnivault.backpack.BackpackInventory;
+import com.nightbeam.omnivault.backpack.BackpackSource;
 import com.nightbeam.omnivault.backpack.BackpackSummary;
 import com.nightbeam.omnivault.backpack.Backpacks;
 import com.nightbeam.omnivault.platform.Services;
@@ -149,8 +150,8 @@ public final class BackpackUpgrades {
             return stack.copy();
         }
         List<BackpackData> backpacks = new ArrayList<>();
-        for (int slot : Backpacks.carriedSlots(player)) {
-            BackpackData data = Backpacks.existingData(player.level().getServer(), player.getInventory().getItem(slot));
+        for (BackpackSource carried : Backpacks.carried(player)) {
+            BackpackData data = Backpacks.existingData(player.level().getServer(), carried.stack(player));
             if (data != null && !data.installedUpgrades().isEmpty()) {
                 backpacks.add(data);
             }

@@ -41,6 +41,9 @@ neoForge {
         }
         gameTestServer {
             type = 'gameTestServer'
+            if (project.hasProperty('withAccessories')) {
+                systemProperty 'omnivault.gametest.accessories', 'curios,trinkets'
+            }
             sourceSet = sourceSets.gametest
             gameDirectory = project.file('runs/gametest')
         }
@@ -55,6 +58,13 @@ neoForge {
 
 dependencies {
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
+    compileOnly("eu.pb4:trinkets:${trinkets_version}") { transitive = false }
+    // GameTests with a mod that adds a back slot: ./gradlew :neoforge:runGameTestServer -PwithAccessories
+    if (project.hasProperty('withAccessories')) {
+        gametestRuntimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+        gametestRuntimeOnly("eu.pb4:trinkets:${trinkets_version}") { transitive = false }
+    }
     gametestImplementation sourceSets.main.output
 }
 

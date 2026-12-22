@@ -33,6 +33,7 @@ public class PatternTerminalBlockEntity extends NetworkNodeBlockEntity implement
     /** Slot 0: blank patterns in. Slot 1: the encoded pattern out. */
     private final SimpleContainer patterns = new SimpleContainer(2);
     private boolean processing;
+    private String pickedRecipe = "";
 
     public PatternTerminalBlockEntity(BlockPos pos, BlockState state) {
         super(AutocraftContent.PATTERN_TERMINAL_BE.get(), pos, state);
@@ -64,6 +65,17 @@ public class PatternTerminalBlockEntity extends NetworkNodeBlockEntity implement
     @Override
     public void setProcessing(boolean processing) {
         this.processing = processing;
+        setChanged();
+    }
+
+    @Override
+    public String pickedRecipe() {
+        return pickedRecipe;
+    }
+
+    @Override
+    public void setPickedRecipe(String recipeId) {
+        pickedRecipe = recipeId;
         setChanged();
     }
 
@@ -101,6 +113,9 @@ public class PatternTerminalBlockEntity extends NetworkNodeBlockEntity implement
         tag.put("outputs", ContainerHelper.saveAllItems(new CompoundTag(), outputs.getItems(), registries));
         tag.put("patterns", ContainerHelper.saveAllItems(new CompoundTag(), patterns.getItems(), registries));
         tag.putBoolean("processing", processing);
+        if (!pickedRecipe.isEmpty()) {
+            tag.putString("recipe", pickedRecipe);
+        }
     }
 
     @Override
@@ -110,6 +125,7 @@ public class PatternTerminalBlockEntity extends NetworkNodeBlockEntity implement
         load(tag.getCompound("outputs"), outputs, registries);
         load(tag.getCompound("patterns"), patterns, registries);
         processing = tag.getBoolean("processing");
+        pickedRecipe = tag.getString("recipe");
     }
 
     private static void load(CompoundTag tag, SimpleContainer container, HolderLookup.Provider registries) {

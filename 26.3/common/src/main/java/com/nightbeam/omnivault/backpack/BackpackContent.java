@@ -115,6 +115,7 @@ public final class BackpackContent {
 
     public static void init() {
         BackpackConfig.init();
+        AccessorySlots.init();
         ModCapabilities.exposeItems(BLOCK_ENTITY);
         OmniVaultCommon.packets(BackpackPayloads::register);
     }

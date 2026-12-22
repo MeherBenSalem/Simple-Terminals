@@ -1,6 +1,7 @@
 package com.nightbeam.omnivault.autocraft.pattern;
 
 import com.nightbeam.omnivault.storage.ItemKey;
+import com.nightbeam.omnivault.util.RecipeChoices;
 import com.nightbeam.omnivault.util.CraftingGrid;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerLevel;
@@ -8,7 +9,6 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -96,17 +96,18 @@ public final class ResolvedPattern {
     @Nullable
     private CraftResult resolve(ServerLevel level, RecipeManager manager) {
         CraftingContainer input = CraftingGrid.of(3, 3, data.inputs());
-        CraftingRecipe holder = manager.getRecipeFor(RecipeType.CRAFTING, input, level).orElse(null);
-        if (holder == null) {
-            return null;
+        // Several recipes can fit the same grid: use the one that makes what the pattern promises.
+        for (CraftingRecipe holder : RecipeChoices.matching(manager, input, level)) {
+            ItemStack result = holder.assemble(input, level.registryAccess());
+            if (!result.isEmpty() && ItemStack.matches(result, data.primaryOutput())) {
+                return craft(result, holder.getRemainingItems(input));
+            }
         }
-        ItemStack result = holder.assemble(input, level.registryAccess());
-        // The recipe must still make what the pattern promises.
-        if (result.isEmpty() || !ItemStack.matches(result, data.primaryOutput())) {
-            return null;
-        }
+        return null;
+    }
+
+    private static CraftResult craft(ItemStack result, NonNullList<ItemStack> remaining) {
         List<KeyAmount> remainders = new ArrayList<>();
-        NonNullList<ItemStack> remaining = holder.getRemainingItems(input);
         Map<ItemKey, Long> merged = new LinkedHashMap<>();
         for (ItemStack stack : remaining) {
             ItemKey key = ItemKey.of(stack);

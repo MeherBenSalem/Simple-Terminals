@@ -127,7 +127,7 @@ public class OmniVaultJeiPlugin implements IModPlugin {
                 return helper.createUserErrorForMissingSlots(Component.translatable("gui.omnivault.jei.missing"), missing);
             }
             if (doTransfer) {
-                Services.PLATFORM.sendToServer(new CraftingTransfer(menu.containerId, slots));
+                Services.PLATFORM.sendToServer(new CraftingTransfer(menu.containerId, slots, recipe.id().identifier().toString()));
             }
             return null;
         }
@@ -178,8 +178,9 @@ public class OmniVaultJeiPlugin implements IModPlugin {
                 return helper.createUserErrorWithTooltip(Component.translatable("gui.omnivault.jei.pattern_too_big"));
             }
             if (doTransfer) {
+                String recipeId = recipe instanceof RecipeHolder<?> holder && crafting ? holder.id().identifier().toString() : "";
                 Services.PLATFORM.sendToServer(new AutocraftPackets.PatternTransfer(menu.containerId, !crafting, inputs,
-                        crafting ? List.of() : outputs));
+                        crafting ? List.of() : outputs, recipeId));
             }
             return null;
         }

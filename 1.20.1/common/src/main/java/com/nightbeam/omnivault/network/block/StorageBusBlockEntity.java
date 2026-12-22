@@ -30,6 +30,9 @@ public class StorageBusBlockEntity extends BusBlockEntity implements StorageProv
         BOTH, INSERT_ONLY, EXTRACT_ONLY
     }
 
+    /** Nine slots plus nine for each of up to four Filter Upgrades. */
+    public static final int MAX_FILTER_SLOTS = FILTER_SLOTS * (1 + UpgradeItem.Kind.FILTER.maxPerDevice);
+
     private int priority;
     private Access access = Access.BOTH;
 
@@ -44,7 +47,12 @@ public class StorageBusBlockEntity extends BusBlockEntity implements StorageProv
 
     @Override
     protected boolean acceptsUpgrade(UpgradeItem.Kind kind) {
-        return kind == UpgradeItem.Kind.FUZZY;
+        return kind == UpgradeItem.Kind.FUZZY || kind == UpgradeItem.Kind.FILTER;
+    }
+
+    @Override
+    protected int maxFilterSlots() {
+        return MAX_FILTER_SLOTS;
     }
 
     public int priority() {

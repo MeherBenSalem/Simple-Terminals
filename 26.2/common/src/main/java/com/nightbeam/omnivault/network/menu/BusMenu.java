@@ -28,6 +28,12 @@ public class BusMenu extends OVMenu {
     public static final int FILTER_Y = 22;
     public static final int UPGRADE_X = 152;
     public static final int PLAYER_Y = 98;
+    /** The storage bus has room for a wide filter: controls and upgrades on top, up to five rows of nine below. */
+    public static final int STORAGE_FILTER_X = 8;
+    public static final int STORAGE_FILTER_Y = 46;
+    public static final int STORAGE_UPGRADE_X = 98;
+    public static final int STORAGE_UPGRADE_Y = 20;
+    public static final int STORAGE_PLAYER_Y = 150;
     public static final int BUTTON_MODE = 0;
     public static final int BUTTON_ACCESS = 1;
     public static final int BUTTON_PRIORITY_BASE = 2; // 2..5: -10, -1, +1, +10
@@ -36,6 +42,7 @@ public class BusMenu extends OVMenu {
     private final BusBlockEntity bus;
     private final Kind kind;
     private final Container filter;
+    private final Container upgrades;
     private final ContainerData data;
 
     public BusMenu(int containerId, Inventory inventory, BusBlockEntity bus) {
@@ -64,7 +71,8 @@ public class BusMenu extends OVMenu {
     public static BusMenu client(int containerId, Inventory inventory, RegistryFriendlyByteBuf data) {
         data.readBlockPos();
         Kind kind = Kind.values()[data.readVarInt()];
-        return new BusMenu(containerId, inventory, null, kind, new SimpleContainer(BusBlockEntity.FILTER_SLOTS),
+        return new BusMenu(containerId, inventory, null, kind,
+                new SimpleContainer(kind == Kind.STORAGE ? StorageBusBlockEntity.MAX_FILTER_SLOTS : BusBlockEntity.FILTER_SLOTS),
                 new SimpleContainer(BusBlockEntity.UPGRADE_SLOTS), new SimpleContainerData(3));
     }
 
@@ -73,12 +81,21 @@ public class BusMenu extends OVMenu {
         this.bus = bus;
         this.kind = kind;
         this.filter = filter;
+        this.upgrades = upgrades;
         this.data = data;
-        for (int i = 0; i < BusBlockEntity.FILTER_SLOTS; i++) {
-            addSlot(new GhostSlot(filter, i, FILTER_X + (i % 3) * 18, FILTER_Y + (i / 3) * 18));
+        boolean storage = kind == Kind.STORAGE;
+        for (int i = 0; i < filter.getContainerSize(); i++) {
+            int x = storage ? STORAGE_FILTER_X + (i % 9) * 18 : FILTER_X + (i % 3) * 18;
+            int y = storage ? STORAGE_FILTER_Y + (i / 9) * 18 : FILTER_Y + (i / 3) * 18;
+            addSlot(new GhostSlot(filter, i, x, y) {
+                @Override
+                public boolean isActive() {
+                    return getContainerSlot() < filterSlots();
+                }
+            });
         }
         for (int i = 0; i < BusBlockEntity.UPGRADE_SLOTS; i++) {
-            addSlot(new Slot(upgrades, i, UPGRADE_X, 8 + i * 18) {
+            addSlot(new Slot(upgrades, i, storage ? STORAGE_UPGRADE_X + i * 18 : UPGRADE_X, storage ? STORAGE_UPGRADE_Y : 8 + i * 18) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return upgrades.canPlaceItem(getContainerSlot(), stack) && stack.getItem() instanceof UpgradeItem;
@@ -90,12 +107,25 @@ public class BusMenu extends OVMenu {
                 }
             });
         }
-        addPlayerInventory(inventory, 8, PLAYER_Y);
+        addPlayerInventory(inventory, 8, playerY(kind));
         addDataSlots(data);
+    }
+
+    public static int playerY(Kind kind) {
+        return kind == Kind.STORAGE ? STORAGE_PLAYER_Y : PLAYER_Y;
     }
 
     public Kind kind() {
         return kind;
+    }
+
+    /** Filter slots that count right now; a storage bus gets nine more per Filter Upgrade (either side). */
+    public int filterSlots() {
+        return BusBlockEntity.filterSlots(filter, upgrades);
+    }
+
+    public int maxFilterSlots() {
+        return filter.getContainerSize();
     }
 
     public boolean denyList() {
@@ -114,9 +144,9 @@ public class BusMenu extends OVMenu {
     @Override
     protected boolean moveIntoOwnSlots(ItemStack stack) {
         if (stack.getItem() instanceof UpgradeItem) {
-            return moveItemStackTo(stack, BusBlockEntity.FILTER_SLOTS, BusBlockEntity.FILTER_SLOTS + BusBlockEntity.UPGRADE_SLOTS, false);
+            return moveItemStackTo(stack, filter.getContainerSize(), filter.getContainerSize() + BusBlockEntity.UPGRADE_SLOTS, false);
         }
-        addGhost(filter, stack);
+        addGhost(filter, filterSlots(), stack);
         return false;
     }
 

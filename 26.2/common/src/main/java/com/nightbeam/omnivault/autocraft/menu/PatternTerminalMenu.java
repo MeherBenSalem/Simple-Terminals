@@ -7,6 +7,7 @@ import com.nightbeam.omnivault.autocraft.pattern.PatternItem;
 import com.nightbeam.omnivault.menu.GhostSlot;
 import com.nightbeam.omnivault.network.menu.TerminalHost;
 import com.nightbeam.omnivault.network.menu.TerminalMenu;
+import com.nightbeam.omnivault.util.RecipeChoices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -22,7 +23,6 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -43,6 +43,8 @@ public class PatternTerminalMenu extends TerminalMenu {
     public static final int BUTTON_MODE = 1;
     public static final int BUTTON_CLEAR = 2;
     public static final int BUTTON_STATUS = 3;
+    public static final int BUTTON_NEXT_RECIPE = 4;
+    public static final int BUTTON_PREVIOUS_RECIPE = 5;
     /** 100 + ghost index × 2 (+1 to decrease): change a processing amount by one. */
     public static final int BUTTON_ADJUST = 100;
 
@@ -57,11 +59,21 @@ public class PatternTerminalMenu extends TerminalMenu {
         boolean processing();
 
         void setProcessing(boolean processing);
+
+        /** The recipe picked for a crafting grid that fits several, or empty. */
+        default String pickedRecipe() {
+            return "";
+        }
+
+        default void setPickedRecipe(String recipeId) {
+        }
     }
 
     private final Workbench bench;
     private final SimpleContainer result = new SimpleContainer(1);
     private final DataSlot mode = DataSlot.standalone();
+    /** Which recipe to encode when several fit the grid. */
+    private final RecipeChoices choices = new RecipeChoices();
     private final List<PatternGhostSlot> ghosts = new ArrayList<>();
     private final int resultIndex;
     private final int blankIndex;
@@ -138,6 +150,8 @@ public class PatternTerminalMenu extends TerminalMenu {
         });
         addPlayerInventory(inventory, 8, playerInventoryY());
         addDataSlot(mode);
+        choices.addTo(this::addDataSlot);
+        choices.pick(bench.pickedRecipe());
         updateResult();
     }
 
@@ -160,6 +174,10 @@ public class PatternTerminalMenu extends TerminalMenu {
 
     public int resultIndex() {
         return resultIndex;
+    }
+
+    public RecipeChoices choices() {
+        return choices;
     }
 
     // -- editing -------------------------------------------------------------------------------------
@@ -234,11 +252,24 @@ public class PatternTerminalMenu extends TerminalMenu {
         for (int i = 0; i < PatternData.MAX_OUTPUTS; i++) {
             bench.outputs().setItem(i, data.processing() && i < data.outputs().size() ? data.outputs().get(i).copy() : ItemStack.EMPTY);
         }
+        if (!data.processing()) {
+            // Another recipe may fit the same grid: keep the one this pattern makes.
+            choices.pickResult(data.primaryOutput());
+        }
         updateResult();
+        bench.setPickedRecipe(choices.picked());
     }
 
-    /** Loads a recipe sent by a recipe viewer: the mode, the inputs and (processing only) the outputs. */
-    public void transfer(boolean processing, List<ItemStack> inputs, List<ItemStack> outputs) {
+    /**
+     * Loads a recipe sent by a recipe viewer: the mode, the inputs and (processing only) the outputs.
+     *
+     * @param recipeId the crafting recipe that was asked for, used even if another one fits the same grid; may be empty
+     */
+    public void transfer(boolean processing, List<ItemStack> inputs, List<ItemStack> outputs, String recipeId) {
+        if (!recipeId.isEmpty()) {
+            choices.pick(recipeId);
+            bench.setPickedRecipe(recipeId);
+        }
         setProcessing(processing);
         for (int i = 0; i < PatternData.MAX_INPUTS; i++) {
             bench.inputs().setItem(i, ghostStack(i < inputs.size() ? inputs.get(i) : ItemStack.EMPTY, processing));
@@ -279,16 +310,14 @@ public class PatternTerminalMenu extends TerminalMenu {
             return ItemStack.EMPTY;
         }
         CraftingInput input = CraftingInput.of(3, 3, grid());
-        if (input.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-        return serverPlayer.level().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, serverPlayer.level())
-                .map(holder -> holder.value().assemble(input))
-                .orElse(ItemStack.EMPTY);
+        return choices.update(serverPlayer, input, null);
     }
 
     private void updateResult() {
         if (player instanceof ServerPlayer) {
+            if (processing()) {
+                choices.clear();
+            }
             result.setItem(0, processing() ? ItemStack.EMPTY : craftingResult());
         }
     }
@@ -345,6 +374,11 @@ public class PatternTerminalMenu extends TerminalMenu {
             case BUTTON_CLEAR -> {
                 bench.inputs().clearContent();
                 bench.outputs().clearContent();
+                updateResult();
+            }
+            case BUTTON_NEXT_RECIPE, BUTTON_PREVIOUS_RECIPE -> {
+                choices.cycle(id == BUTTON_NEXT_RECIPE ? 1 : -1);
+                bench.setPickedRecipe(choices.picked());
                 updateResult();
             }
             case BUTTON_STATUS -> {

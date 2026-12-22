@@ -151,7 +151,7 @@ public final class AutocraftPackets {
      * Client → server: load a recipe from a recipe viewer into an open Pattern Encoding Terminal.
      * Crafting recipes fill the 3×3 grid; anything else becomes a processing recipe.
      */
-    public record PatternTransfer(int containerId, boolean processing, List<ItemStack> inputs, List<ItemStack> outputs)
+    public record PatternTransfer(int containerId, boolean processing, List<ItemStack> inputs, List<ItemStack> outputs, String recipeId)
             implements Payload {
         public static final Type<PatternTransfer> TYPE = new Type<>(OmniVault.id("pattern_transfer"));
         public static final PacketCodec<PatternTransfer> CODEC = PacketCodec.composite(
@@ -159,6 +159,7 @@ public final class AutocraftPackets {
                 PacketCodecs.BOOL, PatternTransfer::processing,
                 PacketCodecs.ITEM_STACK.apply(PacketCodecs.list(PatternData.MAX_INPUTS)), PatternTransfer::inputs,
                 PacketCodecs.ITEM_STACK.apply(PacketCodecs.list(PatternData.MAX_OUTPUTS)), PatternTransfer::outputs,
+                PacketCodecs.STRING_UTF8, PatternTransfer::recipeId,
                 PatternTransfer::new);
 
         @Override
@@ -180,7 +181,7 @@ public final class AutocraftPackets {
             registrar.toServer(PatternTransfer.TYPE, PatternTransfer.CODEC, (payload, player) -> {
                 if (player.containerMenu instanceof PatternTerminalMenu menu && menu.containerId == payload.containerId()
                         && menu.stillValid(player)) {
-                    menu.transfer(payload.processing(), payload.inputs(), payload.outputs());
+                    menu.transfer(payload.processing(), payload.inputs(), payload.outputs(), payload.recipeId());
                 }
             });
         });

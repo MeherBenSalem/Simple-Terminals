@@ -41,6 +41,7 @@ public final class CoreContent {
     public static final Supplier<UpgradeItem> FUZZY_UPGRADE = upgrade("fuzzy_upgrade", UpgradeItem.Kind.FUZZY);
     public static final Supplier<UpgradeItem> RANGE_UPGRADE = upgrade("range_upgrade", UpgradeItem.Kind.RANGE);
     public static final Supplier<UpgradeItem> REDSTONE_UPGRADE = upgrade("redstone_upgrade", UpgradeItem.Kind.REDSTONE);
+    public static final Supplier<UpgradeItem> FILTER_UPGRADE = upgrade("filter_upgrade", UpgradeItem.Kind.FILTER);
 
     /** Copies block entity data to dropped items, see {@link CopyComponentsFunction}. */
     public static final Supplier<LootItemFunctionType> COPY_COMPONENTS = Services.REGISTRY.register(Registries.LOOT_FUNCTION_TYPE,

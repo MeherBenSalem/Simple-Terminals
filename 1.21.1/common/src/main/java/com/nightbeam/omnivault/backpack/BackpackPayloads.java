@@ -10,6 +10,8 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.List;
+
 /** Client-to-server payloads of the backpack feature. */
 public final class BackpackPayloads {
     private BackpackPayloads() {
@@ -58,11 +60,12 @@ public final class BackpackPayloads {
         if (player.isSpectator()) {
             return;
         }
-        int slot = Backpacks.slotForKey(player);
-        if (slot < 0) {
+        List<BackpackSource> carried = Backpacks.carried(player);
+        if (carried.isEmpty()) {
             player.displayClientMessage(Component.translatable("message.omnivault.backpack.none"), true);
             return;
         }
-        Backpacks.open(player, new BackpackSource.Held(slot));
+        // The worn one, else the first one in the inventory.
+        Backpacks.open(player, carried.get(0));
     }
 }

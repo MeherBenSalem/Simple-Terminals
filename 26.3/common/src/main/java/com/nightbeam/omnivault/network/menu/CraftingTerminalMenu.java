@@ -4,6 +4,7 @@ import com.nightbeam.omnivault.network.NetworkConfig;
 import com.nightbeam.omnivault.network.NetworkContent;
 import com.nightbeam.omnivault.network.StorageNetwork;
 import com.nightbeam.omnivault.storage.ItemKey;
+import com.nightbeam.omnivault.util.RecipeChoices;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,8 +18,6 @@ import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.RecipeType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -32,9 +31,13 @@ public class CraftingTerminalMenu extends TerminalMenu {
     public static final int CRAFT_X = 26;
     public static final int RESULT_X = 120;
     public static final int BUTTON_CLEAR = 0;
+    public static final int BUTTON_NEXT_RECIPE = 1;
+    public static final int BUTTON_PREVIOUS_RECIPE = 2;
 
     private final CraftingContainer craftSlots;
     private final ResultContainer resultSlots = new ResultContainer();
+    /** Which recipe to use when several fit the grid. */
+    private final RecipeChoices choices = new RecipeChoices();
     private final boolean persistent;
     private final int craftStart;
     private final int resultIndex;
@@ -61,6 +64,10 @@ public class CraftingTerminalMenu extends TerminalMenu {
         resultIndex = slots.size();
         addSlot(new TerminalResultSlot(inventory.player, craftSlots, resultSlots, RESULT_X, top + 18));
         addPlayerInventory(inventory, 8, playerInventoryY());
+        choices.addTo(this::addDataSlot);
+        if (host != null) {
+            choices.pick(host.pickedRecipe());
+        }
         if (!inventory.player.level().isClientSide()) {
             updateResult();
         }
@@ -79,6 +86,10 @@ public class CraftingTerminalMenu extends TerminalMenu {
         return resultIndex;
     }
 
+    public RecipeChoices choices() {
+        return choices;
+    }
+
     @Override
     public void slotsChanged(Container container) {
         super.slotsChanged(container);
@@ -94,12 +105,7 @@ public class CraftingTerminalMenu extends TerminalMenu {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        CraftingInput input = craftSlots.asCraftInput();
-        ItemStack result = serverPlayer.level().recipeAccess()
-                .getRecipeFor(RecipeType.CRAFTING, input, serverPlayer.level())
-                .filter(holder -> resultSlots.setRecipeUsed(serverPlayer, holder))
-                .map(holder -> holder.value().assemble(input))
-                .orElse(ItemStack.EMPTY);
+        ItemStack result = choices.update(serverPlayer, craftSlots.asCraftInput(), resultSlots);
         resultSlots.setItem(0, result);
         setRemoteSlot(resultIndex, result);
         serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(containerId, incrementStateId(), resultIndex, result));
@@ -108,12 +114,9 @@ public class CraftingTerminalMenu extends TerminalMenu {
     /** Puts one of each used ingredient back into slots the last craft emptied. */
     private void refill(ItemKey[] before) {
         StorageNetwork network = network();
-        if (network == null || !network.isActive()) {
-            return;
-        }
         refilling = true;
         try {
-            for (int i = 0; i < 9; i++) {
+            for (int i = 0; i < 9 && network != null && network.isActive(); i++) {
                 if (before[i] != null && craftSlots.getItem(i).isEmpty()) {
                     ItemStack refill = network.extract(before[i], 1);
                     if (!refill.isEmpty()) {
@@ -125,6 +128,9 @@ public class CraftingTerminalMenu extends TerminalMenu {
             refilling = false;
         }
         updateResult();
+        if (host != null) {
+            host.setChanged();
+        }
     }
 
     @Override
@@ -133,7 +139,19 @@ public class CraftingTerminalMenu extends TerminalMenu {
             clearGrid(player);
             return true;
         }
+        if (id == BUTTON_NEXT_RECIPE || id == BUTTON_PREVIOUS_RECIPE) {
+            choices.cycle(id == BUTTON_NEXT_RECIPE ? 1 : -1);
+            savePick();
+            updateResult();
+            return true;
+        }
         return false;
+    }
+
+    private void savePick() {
+        if (host != null) {
+            host.setPickedRecipe(choices.picked());
+        }
     }
 
     private void clearGrid(Player player) {
@@ -155,9 +173,15 @@ public class CraftingTerminalMenu extends TerminalMenu {
     /**
      * Fills the grid from a recipe viewer: the current grid goes back first, then each slot takes one
      * matching item from the network, or failing that from the player's inventory.
+     *
+     * @param recipeId the recipe that was asked for, used even if another one fits the same grid; may be empty
      */
-    public void transferRecipe(Player player, List<List<ItemStack>> candidates) {
+    public void transferRecipe(Player player, List<List<ItemStack>> candidates, String recipeId) {
         clearGrid(player);
+        if (!recipeId.isEmpty()) {
+            choices.pick(recipeId);
+            savePick();
+        }
         StorageNetwork network = network();
         refilling = true;
         try {
@@ -286,10 +310,23 @@ public class CraftingTerminalMenu extends TerminalMenu {
             for (int i = 0; i < 9; i++) {
                 before[i] = ItemKey.of(craftSlots.getItem(i));
             }
-            super.onTake(player, stack);
-            if (!player.level().isClientSide()) {
-                refill(before);
+            if (player.level().isClientSide()) {
+                super.onTake(player, stack);
+                return;
             }
+            // Hold the result back until the grid is refilled: half-used grids can fit other recipes.
+            refilling = true;
+            try {
+                if (choices.count() > 1) {
+                    checkTakeAchievements(stack);
+                    RecipeChoices.consume(craftSlots, choices.current(), player);
+                } else {
+                    super.onTake(player, stack);
+                }
+            } finally {
+                refilling = false;
+            }
+            refill(before);
         }
     }
 }

@@ -2,12 +2,16 @@ package com.nightbeam.omnivault.neoforge;
 
 import com.nightbeam.omnivault.OmniVault;
 import com.nightbeam.omnivault.OmniVaultCommon;
+import com.nightbeam.omnivault.backpack.AccessorySlots;
+import com.nightbeam.omnivault.compat.trinkets.TrinketsSlots;
+import com.nightbeam.omnivault.neoforge.compat.CuriosSlots;
 import com.nightbeam.omnivault.neoforge.drawer.DrawerNeoForgeEvents;
 import com.nightbeam.omnivault.neoforge.transfer.FluidAccessHandler;
 import com.nightbeam.omnivault.neoforge.transfer.NetworkItemHandler;
 import com.nightbeam.omnivault.neoforge.transfer.ProviderEnergyHandler;
 import com.nightbeam.omnivault.neoforge.transfer.SlotAccessItemHandler;
 import com.nightbeam.omnivault.packet.PacketRegistrar;
+import com.nightbeam.omnivault.platform.Services;
 import com.nightbeam.omnivault.registry.ModCapabilities;
 import com.nightbeam.omnivault.storage.ItemStorage;
 import com.nightbeam.omnivault.storage.SlotAccess;
@@ -40,10 +44,16 @@ import java.util.function.Supplier;
 
 @Mod(OmniVault.MOD_ID)
 public class OmniVaultNeoForge {
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
 
     public OmniVaultNeoForge(IEventBus modBus) {
         OmniVaultCommon.init();
+        if (Services.PLATFORM.isModLoaded(CuriosSlots.MOD_ID)) {
+            AccessorySlots.register(new CuriosSlots());
+        }
+        if (Services.PLATFORM.isModLoaded(TrinketsSlots.MOD_ID)) {
+            AccessorySlots.register(new TrinketsSlots());
+        }
         NeoForgeRegistryHelper.attach(modBus);
         modBus.addListener(this::registerPayloads);
         modBus.addListener(this::registerCapabilities);

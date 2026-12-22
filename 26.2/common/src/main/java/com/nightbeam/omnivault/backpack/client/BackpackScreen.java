@@ -8,6 +8,7 @@ import com.nightbeam.omnivault.backpack.upgrade.BackpackUpgrades;
 import com.nightbeam.omnivault.backpack.upgrade.UpgradeConfig;
 import com.nightbeam.omnivault.backpack.upgrade.UpgradeType;
 import com.nightbeam.omnivault.client.gui.GuiStyle;
+import com.nightbeam.omnivault.client.gui.RecipeChoiceButton;
 import com.nightbeam.omnivault.platform.Services;
 import com.nightbeam.omnivault.util.InventorySorting;
 import net.minecraft.ChatFormatting;
@@ -43,6 +44,7 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> {
     private boolean draggingScrollbar;
     /** Row requested from the server but not confirmed yet, or -1. */
     private int pendingRow = -1;
+    private RecipeChoiceButton recipeButton;
 
     public BackpackScreen(BackpackMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, menu.layout().imageWidth(), menu.layout().imageHeight());
@@ -51,6 +53,16 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> {
         this.titleLabelY = 6;
         this.inventoryLabelX = layout.inventoryX() - 1;
         this.inventoryLabelY = layout.inventoryY() - 11;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        // Under the crafting tab's result slot.
+        recipeButton = addRenderableWidget(new RecipeChoiceButton(leftPos + layout.panelX() + BackpackLayout.CRAFT_RESULT_DX - 5,
+                topPos + BackpackLayout.PANEL_Y + BackpackLayout.CRAFT_RESULT_DY + 24, menu.choices(),
+                () -> minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
+                        minecraft.hasShiftDown() ? BackpackMenu.BUTTON_PREVIOUS_RECIPE : BackpackMenu.BUTTON_NEXT_RECIPE)));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -98,6 +110,7 @@ public class BackpackScreen extends AbstractContainerScreen<BackpackMenu> {
             }
         }
         menu.craftingTabOpen = tabs.stream().anyMatch(t -> t.open() && t.type() == UpgradeType.CRAFTING && t.y() == topPos + BackpackLayout.PANEL_Y);
+        recipeButton.refresh(menu.craftingTabOpen);
         return tabs;
     }
 

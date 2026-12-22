@@ -42,6 +42,33 @@ repositories {
         name = 'BlameJared'
         url = 'https://maven.blamejared.com'
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Illusive Soulworks'
+                url = 'https://maven.theillusivec4.top/'
+            }
+        }
+        filter { includeGroupAndSubgroups('top.theillusivec4') }
+    }
+    exclusiveContent {
+        // Trinkets and the Cardinal Components it uses (Fabric)
+        forRepositories(
+                maven {
+                    name = 'TerraformersMC'
+                    url = 'https://maven.terraformersmc.com/'
+                },
+                maven {
+                    name = 'Ladysnake'
+                    url = 'https://maven.ladysnake.org/releases'
+                }
+        )
+        filter {
+            includeGroup('dev.emi')
+            includeGroupAndSubgroups('org.ladysnake')
+            includeGroupAndSubgroups('dev.onyxstudios')
+        }
+    }
 }
 
 // Declare capabilities on the outgoing configurations.
